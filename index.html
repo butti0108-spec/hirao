@@ -1,0 +1,2428 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>人材管理アプリ（試作）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --blue: #0038a8;
+        --blue-dark: #002a7d;
+        --blue-soft: #e8eefb;
+        --red: #ce1126;
+        --red-soft: #fdeef0;
+        --gold: #fcd116;
+        --gold-dark: #a97e00;
+        --ink: #1d2735;
+        --muted: #5c6a7d;
+        --bg: #f4f7fc;
+        --card: #ffffff;
+        --line: #d9e1ef;
+        --ok: #0d7a4a;
+        --ok-soft: #e6f5ee;
+        --radius: 14px;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; scroll-behavior: auto; scroll-padding-bottom: 140px; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        /* 下部ナビ（固定）の裏に最下部が隠れないよう、十分な下余白を確保する。
+           実際の余白はスクリプトがナビの実測高さに合わせて上書きする。 */
+        padding-bottom: 160px;
+      }
+      button, [role="button"], summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      button { font-family: inherit; cursor: pointer; }
+      input, textarea { font-family: inherit; font-size: 16px; color: var(--ink); }
+
+      /* ---------- ヘッダー（国旗モチーフ） ---------- */
+      .flag-header {
+        background: #fff;
+        border-bottom: 3px solid var(--gold);
+        padding: 12px 16px 10px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        box-shadow: 0 2px 10px rgba(0, 40, 110, .08);
+      }
+      .flag-motif { flex: 0 0 auto; width: 96px; height: 60px; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+      .flag-motif svg { display: block; width: 100%; height: 100%; }
+      .flag-head-text { min-width: 0; }
+      .flag-head-text .app-label { font-size: 19px; font-weight: 900; letter-spacing: .02em; color: var(--blue-dark); line-height: 1.3; }
+      .flag-head-text .app-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+      .sample-badge {
+        display: inline-block;
+        margin-top: 5px;
+        background: var(--red);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 2px 10px;
+        border-radius: 999px;
+        letter-spacing: .04em;
+      }
+
+      main { max-width: 760px; margin: 0 auto; padding: 16px 14px 8px; }
+      .view { display: none; }
+      .view.active { display: block; }
+
+      h2.section-title {
+        font-size: 20px;
+        font-weight: 900;
+        color: var(--blue-dark);
+        margin: 22px 2px 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      h2.section-title:first-child { margin-top: 4px; }
+      .sun-ico { width: 22px; height: 22px; flex: 0 0 auto; }
+
+      /* ---------- ホーム：まとめ ---------- */
+      .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .stat-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-top: 5px solid var(--blue);
+        border-radius: var(--radius);
+        padding: 14px 8px 12px;
+        text-align: center;
+      }
+      .stat-card.red { border-top-color: var(--red); }
+      .stat-card.gold { border-top-color: var(--gold); }
+      .stat-num { font-size: 34px; font-weight: 900; line-height: 1.1; color: var(--blue-dark); }
+      .stat-num small { font-size: 15px; font-weight: 700; margin-left: 2px; }
+      .stat-label { font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 4px; line-height: 1.4; }
+
+      /* ---------- お知らせ ---------- */
+      .notice-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        width: 100%;
+        text-align: left;
+        font-size: 16px;
+      }
+      button.notice-card:active { background: var(--blue-soft); }
+      .notice-ico {
+        flex: 0 0 auto;
+        width: 42px; height: 42px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .notice-ico.bill { background: var(--blue-soft); }
+      .notice-ico.visa { background: #fff6d8; }
+      .notice-ico svg { width: 24px; height: 24px; }
+      .notice-body { min-width: 0; }
+      .notice-title { font-weight: 700; font-size: 16.5px; }
+      .notice-detail { font-size: 14px; color: var(--muted); margin-top: 1px; }
+      .notice-none { color: var(--muted); font-size: 15px; padding: 6px 2px; }
+
+      /* ---------- 検索・絞り込み ---------- */
+      .filter-box {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .filter-box label { font-size: 13px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
+      .filter-box input[type="search"] {
+        width: 100%;
+        min-height: 48px;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 12px;
+        background: #fff;
+      }
+      .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .result-count { font-size: 14px; color: var(--muted); margin: 0 2px 8px; font-weight: 700; }
+
+      /* ---------- 労働者カード ---------- */
+      .worker-card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 14px;
+        margin-bottom: 10px;
+        width: 100%;
+        text-align: left;
+        display: block;
+        font-size: 16px;
+      }
+      .worker-card:active { background: var(--blue-soft); }
+      .worker-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .worker-name { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.35; }
+      .worker-kana { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+      .worker-meta { font-size: 14.5px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+      .worker-meta b { color: var(--ink); font-weight: 700; }
+      .badge {
+        flex: 0 0 auto;
+        font-size: 13px; font-weight: 700;
+        padding: 3px 12px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+      .badge.working { background: var(--ok-soft); color: var(--ok); }
+      .badge.returned { background: #eceff4; color: #5c6a7d; }
+      .badge.warn { background: var(--red-soft); color: var(--red); }
+      .badge.info { background: var(--blue-soft); color: var(--blue-dark); }
+      .badge.goldb { background: #fff6d8; color: var(--gold-dark); }
+      .empty-msg { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 15px; }
+
+      /* ---------- 労働者アコーディオン（その場で下へ開く） ---------- */
+      /* 外枠がカード。通常フロー内でのみ高さが広がり、下のカードを押し下げて開く。
+         絶対配置・オーバーレイ・スライド（transformによる移動）は使わない。 */
+      .worker-acc {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        margin-bottom: 10px;
+      }
+      .worker-acc .worker-card {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        margin-bottom: 0;
+      }
+      .worker-top-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+      .acc-chevron { display: flex; color: var(--muted); }
+      .acc-head[aria-expanded="true"] .acc-chevron svg { transform: rotate(180deg); }
+      .acc-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        visibility: hidden;
+        transition: grid-template-rows .28s ease, visibility 0s linear .28s;
+      }
+      .acc-panel.open {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition: grid-template-rows .28s ease, visibility 0s;
+      }
+      .acc-inner { overflow: hidden; min-height: 0; }
+      .acc-body { border-top: 1px dashed var(--line); padding: 2px 14px 16px; }
+      .acc-sec { font-size: 16px; font-weight: 900; color: var(--blue-dark); margin: 14px 0 4px; }
+      @media (prefers-reduced-motion: reduce) {
+        .acc-panel, .acc-panel.open { transition: none; }
+        .toast { transition: none; }
+      }
+
+      /* ---------- ページ内プルダウン（標準セレクトの置き換え） ---------- */
+      /* 端末標準のポップアップは表示位置がずれるため使わない。
+         押した場所の真下に、通常フローの中で下へ開く。浮いた表示・スライドはしない。 */
+      .csel { position: relative; }
+      .csel-toggle {
+        width: 100%;
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        background: #fff;
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 12px;
+        min-height: 48px;
+        font-size: 16px;
+        color: var(--ink);
+        text-align: left;
+      }
+      .field .csel-toggle { min-height: 52px; }
+      .csel-label { min-width: 0; }
+      .csel-chevron { flex: 0 0 auto; display: flex; color: var(--muted); }
+      .csel-toggle[aria-expanded="true"] .csel-chevron svg { transform: rotate(180deg); }
+      .csel-panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        visibility: hidden;
+        transition: grid-template-rows .22s ease, visibility 0s linear .22s;
+      }
+      .csel-panel.open {
+        grid-template-rows: 1fr;
+        visibility: visible;
+        transition: grid-template-rows .22s ease, visibility 0s;
+      }
+      .csel-inner { overflow: hidden; min-height: 0; }
+      .csel-options {
+        border: 1.5px solid var(--line);
+        border-radius: 10px;
+        margin-top: 6px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .csel-opt {
+        display: block; width: 100%;
+        background: #fff; border: none;
+        border-bottom: 1px solid var(--line);
+        padding: 12px;
+        font-size: 16px;
+        text-align: left;
+        min-height: 48px;
+      }
+      .csel-opt:last-child { border-bottom: none; }
+      .csel-opt.selected { background: var(--blue-soft); font-weight: 700; color: var(--blue-dark); }
+      .csel-opt:active { background: var(--blue-soft); }
+      @media (prefers-reduced-motion: reduce) {
+        .csel-panel, .csel-panel.open { transition: none; }
+      }
+
+      /* ---------- 詳細 ---------- */
+      .back-btn {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #fff; border: 1.5px solid var(--line);
+        border-radius: 999px; padding: 8px 18px 8px 12px;
+        font-size: 15px; font-weight: 700; color: var(--blue-dark);
+        min-height: 44px; margin-bottom: 14px;
+      }
+      .detail-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+      .detail-name { font-size: 24px; font-weight: 900; line-height: 1.3; }
+      dl.kv { margin: 0; display: grid; gap: 0; }
+      dl.kv > div { display: grid; grid-template-columns: 108px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+      dl.kv > div:last-child { border-bottom: none; }
+      dl.kv dt { font-size: 13.5px; font-weight: 700; color: var(--muted); padding-top: 2px; }
+      dl.kv dd { margin: 0; font-size: 16px; font-weight: 500; }
+      .memo-text { white-space: pre-wrap; font-size: 15.5px; }
+      .interview-item { border-bottom: 1px dashed var(--line); padding: 10px 0; }
+      .interview-item:last-of-type { border-bottom: none; }
+      .interview-date { font-size: 13px; font-weight: 700; color: var(--blue); }
+      .interview-text { font-size: 15.5px; margin-top: 2px; white-space: pre-wrap; }
+      .mini-form { display: grid; gap: 8px; margin-top: 12px; }
+      .mini-form input, .mini-form textarea {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 48px; background: #fff;
+      }
+      .mini-form textarea { min-height: 72px; resize: vertical; }
+
+      /* ---------- 企業カード ---------- */
+      .company-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+      .company-name { font-size: 20px; font-weight: 900; color: var(--blue-dark); }
+      .company-loc { font-size: 14px; color: var(--muted); margin-top: 2px; }
+      .company-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+      .company-stat { background: var(--bg); border-radius: 10px; padding: 10px 6px; text-align: center; }
+      .company-stat .v { font-size: 18px; font-weight: 900; color: var(--ink); line-height: 1.3; }
+      .company-stat .v small { font-size: 12px; font-weight: 700; }
+      .company-stat .k { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 2px; line-height: 1.4; }
+
+      /* ---------- ボタン ---------- */
+      .btn-primary {
+        display: block; width: 100%;
+        background: var(--blue); color: #fff;
+        border: none; border-radius: 12px;
+        font-size: 17px; font-weight: 700;
+        padding: 14px 16px; min-height: 54px;
+      }
+      .btn-primary:active { background: var(--blue-dark); }
+      .btn-red { background: var(--red); }
+      .btn-red:active { background: #a50d20; }
+      .btn-ghost {
+        display: block; width: 100%;
+        background: #fff; color: var(--blue-dark);
+        border: 1.5px solid var(--line); border-radius: 12px;
+        font-size: 16px; font-weight: 700;
+        padding: 12px 16px; min-height: 52px;
+      }
+
+      /* ---------- 請求 ---------- */
+      .invoice-paper {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 22px 18px;
+        box-shadow: 0 2px 12px rgba(0, 40, 110, .07);
+        margin-top: 14px;
+      }
+      .invoice-paper h3 { text-align: center; font-size: 24px; font-weight: 900; letter-spacing: .3em; margin: 0 0 4px; color: var(--ink); }
+      .invoice-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 14px; flex-wrap: wrap; gap: 4px; }
+      .invoice-to { font-size: 19px; font-weight: 900; border-bottom: 2px solid var(--blue); padding-bottom: 6px; margin-bottom: 12px; }
+      .invoice-to small { font-size: 14px; font-weight: 700; }
+      .invoice-from { font-size: 13.5px; color: var(--ink); line-height: 1.6; margin-bottom: 16px; }
+      .invoice-from .fname { font-weight: 900; font-size: 15px; }
+      .invoice-total-box {
+        background: var(--blue-soft);
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 16px;
+      }
+      .invoice-total-box .k { font-weight: 700; font-size: 15px; }
+      .invoice-total-box .v { font-size: 24px; font-weight: 900; color: var(--blue-dark); }
+      table.invoice-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+      table.invoice-table th {
+        background: var(--blue); color: #fff; text-align: left;
+        padding: 8px 10px; font-size: 13.5px;
+      }
+      table.invoice-table th.num, table.invoice-table td.num { text-align: right; }
+      table.invoice-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.invoice-table tr.subtotal td, table.invoice-table tr.tax td { border-bottom: none; padding-top: 6px; padding-bottom: 2px; }
+      table.invoice-table tr.grand td { border-top: 2px solid var(--blue); border-bottom: none; font-weight: 900; font-size: 16px; padding-top: 8px; }
+      .row-note { font-size: 12.5px; color: var(--muted); display: block; margin-top: 2px; }
+      .row-note.ret { color: var(--red); font-weight: 700; }
+      .invoice-notes { font-size: 13px; color: var(--muted); margin-top: 16px; line-height: 1.7; border-top: 1px dashed var(--line); padding-top: 12px; }
+      .sample-note { color: var(--red); font-weight: 700; }
+
+      /* ---------- フォーム ---------- */
+      .form-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+      .field { margin-bottom: 16px; }
+      .field label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+      .field label .req { color: var(--red); font-size: 12px; margin-left: 4px; }
+      .field input, .field textarea {
+        width: 100%; min-height: 52px;
+        border: 1.5px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; background: #fff;
+      }
+      .field textarea { min-height: 84px; resize: vertical; }
+      .field .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+      .form-error { background: var(--red-soft); color: var(--red); border-radius: 10px; padding: 10px 14px; font-size: 14.5px; font-weight: 700; margin-bottom: 14px; display: none; }
+
+      /* ---------- トースト ---------- */
+      .toast {
+        position: fixed; left: 50%; transform: translateX(-50%);
+        bottom: 104px; z-index: 60;
+        background: var(--blue-dark); color: #fff;
+        font-size: 15px; font-weight: 700;
+        padding: 12px 22px; border-radius: 999px;
+        opacity: 0; pointer-events: none; transition: opacity .25s;
+        box-shadow: 0 6px 20px rgba(0,0,0,.25);
+        max-width: 88vw; text-align: center;
+      }
+      .toast.show { opacity: 1; }
+
+      /* ---------- 下部ナビ ---------- */
+      .tabbar {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: #fff;
+        border-top: 1px solid var(--line);
+        box-shadow: 0 -2px 12px rgba(0, 40, 110, .08);
+        display: grid; grid-template-columns: repeat(7, 1fr);
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      .tabbar button {
+        background: none; border: none;
+        padding: 8px 1px 10px;
+        font-size: 11px; font-weight: 700; color: var(--muted);
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        min-height: 62px; justify-content: center;
+      }
+      .tabbar button svg { width: 22px; height: 22px; }
+      .tabbar button.active { color: var(--blue); }
+      .tabbar button.active .tab-dot { background: var(--gold); }
+      .tab-dot { width: 22px; height: 4px; border-radius: 2px; background: transparent; }
+
+      .footer-note { text-align: center; font-size: 12.5px; color: var(--muted); margin: 26px 8px 6px; line-height: 1.7; }
+
+      /* ---------- CSV入出力 ---------- */
+      .csv-box {
+        background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px; margin-bottom: 14px; display: grid; gap: 8px;
+      }
+      .csv-box .csv-title { font-size: 14px; font-weight: 900; color: var(--blue-dark); }
+      .csv-box .csv-note { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+      .csv-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .csv-row .btn-ghost, .csv-row .btn-primary { min-height: 48px; font-size: 14.5px; padding: 10px 8px; }
+
+      /* ---------- カレンダー ---------- */
+      .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+      .cal-title { font-size: 20px; font-weight: 900; color: var(--blue-dark); }
+      .cal-nav { display: flex; gap: 6px; }
+      .cal-nav button {
+        background: #fff; border: 1.5px solid var(--line); border-radius: 10px;
+        min-height: 44px; padding: 6px 12px; font-size: 14px; font-weight: 700; color: var(--blue-dark);
+      }
+      .cal-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+      .cal-sum { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 9px 6px; text-align: center; }
+      .cal-sum .v { font-size: 22px; font-weight: 900; color: var(--blue-dark); line-height: 1.2; }
+      .cal-sum .v small { font-size: 12px; font-weight: 700; }
+      .cal-sum .k { font-size: 11.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+      .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+      .cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding: 4px 0 2px; }
+      .cal-dow.sun { color: var(--red); }
+      .cal-dow.sat { color: var(--blue); }
+      .cal-cell {
+        background: #fff; border: 1px solid var(--line); border-radius: 8px;
+        min-height: 60px; padding: 4px 3px; text-align: left; min-width: 0; overflow: hidden;
+        display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--ink);
+      }
+      .cal-cell.other { opacity: .35; }
+      .cal-cell.today { border: 2px solid var(--blue); }
+      .cal-cell.selected { background: var(--blue-soft); border-color: var(--blue); }
+      .cal-daynum { font-size: 13px; font-weight: 700; line-height: 1.2; }
+      .cal-ev { font-size: 9.5px; line-height: 1.35; border-radius: 4px; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+      .cal-ev.entry { background: var(--blue-soft); color: var(--blue-dark); }
+      .cal-ev.expiry { background: var(--red-soft); color: var(--red); }
+      .cal-ev.ret { background: #eceff4; color: #5c6a7d; }
+      .cal-ev.visit { background: #fff6d8; color: var(--gold-dark); }
+      .map-btn {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; margin-right: 6px;
+        background: var(--blue); color: #fff; border: none;
+        border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 700;
+        text-decoration: none; min-height: 40px;
+      }
+      .ticket-memo {
+        background: var(--bg); border-radius: 8px; padding: 8px 10px;
+        font-size: 13.5px; margin-top: 8px; white-space: pre-wrap;
+      }
+      .ticket-memo .tk { font-weight: 900; color: var(--blue-dark); font-size: 12.5px; display: block; }
+      .cal-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); font-weight: 700; margin: 10px 2px 0; }
+      .cal-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+      .event-item {
+        background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 12px 14px; margin-bottom: 10px;
+        scroll-margin-top: 96px;
+      }
+      .event-item .ev-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+      .event-item .ev-name { font-weight: 900; font-size: 16.5px; }
+      .event-item .ev-meta { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+      .event-item.focused { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); background: #f7faff; }
+      #cal-detail-heading { scroll-margin-top: 96px; }
+      /* カレンダーで複数件ある日の選択ボックス */
+      .cal-picker {
+        background: #fff; border: 1.5px solid var(--blue); border-radius: var(--radius);
+        padding: 12px; margin-bottom: 12px;
+      }
+      .cal-picker-head { font-size: 15px; font-weight: 900; color: var(--blue-dark); line-height: 1.5; }
+      .cal-picker-sub { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+      .cal-picker-list { display: grid; gap: 8px; margin-top: 10px; }
+      .cal-picker-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; text-align: left; background: var(--blue-soft);
+        border: 1px solid var(--line); border-radius: 10px;
+        padding: 10px 12px; min-height: 52px; font-size: 15px; color: var(--ink);
+      }
+      .cal-picker-btn:active { background: #d6e2f7; }
+      .cal-picker-btn .pk-main { min-width: 0; }
+      .cal-picker-btn .pk-name { font-weight: 900; display: block; line-height: 1.35; }
+      .cal-picker-btn .pk-meta { font-size: 12.5px; color: var(--muted); display: block; margin-top: 1px; line-height: 1.4; }
+      .cal-picker-btn .pk-arrow { flex: 0 0 auto; font-weight: 900; color: var(--blue); font-size: 18px; }
+      .gcal-btn {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+        background: #fff; border: 1.5px solid var(--blue); color: var(--blue-dark);
+        border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 700;
+        text-decoration: none; min-height: 40px;
+      }
+      .gcal-btn:active { background: var(--blue-soft); }
+      .month-list-item {
+        display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
+        background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 11px 14px; margin-bottom: 8px; font-size: 15px;
+      }
+      .month-list-item .ml-date { flex: 0 0 auto; font-weight: 900; color: var(--blue-dark); font-size: 14px; padding-top: 1px; }
+      .month-list-item .ml-body { min-width: 0; }
+      .month-list-item .ml-name { font-weight: 700; }
+      .month-list-item .ml-meta { font-size: 13px; color: var(--muted); }
+
+      /* ---------- 分析・集計 ---------- */
+      .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 6px; }
+      .chart-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+      .chart-card h3 { margin: 0 0 4px; font-size: 17px; font-weight: 900; color: var(--blue-dark); }
+      .chart-card .chart-sub { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+      .chart-svg { width: 100%; height: auto; display: block; }
+      .legend-list { display: grid; gap: 6px; margin-top: 10px; }
+      .legend-row { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+      .legend-row .sw { flex: 0 0 auto; width: 14px; height: 14px; border-radius: 4px; }
+      .legend-row .lg-name { flex: 1; min-width: 0; }
+      .legend-row .lg-val { font-weight: 900; }
+      .legend-row .lg-pct { color: var(--muted); font-size: 13px; font-weight: 700; width: 52px; text-align: right; }
+      .donut-wrap { display: flex; justify-content: center; }
+      .donut-wrap svg { width: 190px; height: 190px; }
+      table.data-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+      table.data-table th { background: var(--blue-soft); color: var(--blue-dark); text-align: left; padding: 8px 10px; font-size: 13.5px; }
+      table.data-table th.num, table.data-table td.num { text-align: right; }
+      table.data-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+      table.data-table tr.total td { font-weight: 900; border-top: 2px solid var(--blue); border-bottom: none; }
+      .mom-up { color: var(--red); font-weight: 900; }
+      .mom-down { color: var(--blue); font-weight: 900; }
+      .mom-flat { color: var(--muted); font-weight: 900; }
+
+      /* ---------- 印刷用レポート ---------- */
+      .report-paper { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 22px 18px; box-shadow: 0 2px 12px rgba(0,40,110,.07); }
+      .report-paper h3 { font-size: 22px; font-weight: 900; text-align: center; margin: 0 0 4px; letter-spacing: .06em; }
+      .report-paper .rep-meta { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+      .report-paper .chart-card { border: none; padding: 0; margin-bottom: 18px; }
+      .report-paper .kpi-grid { margin-bottom: 16px; }
+      .report-paper .stat-card { border: 1px solid var(--line); }
+
+      /* ---------- 請求書だけの画面 ---------- */
+      .print-view-head { display: flex; gap: 10px; margin-bottom: 14px; }
+      .print-view-head .btn-ghost, .print-view-head .btn-primary { width: auto; flex: 1; }
+      @media print {
+        body { padding-bottom: 0 !important; background: #fff; }
+        .flag-header, .tabbar, .print-view-head, .footer-note, .toast, .print-hide { display: none !important; }
+        main { max-width: none; padding: 0; }
+        .invoice-paper, .report-paper { border: none; box-shadow: none; }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      }
+      @media (min-width: 640px) {
+        .stat-num { font-size: 40px; }
+        main { padding: 20px 18px 8px; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- ヘッダー：フィリピン国旗モチーフ -->
+    <header class="flag-header">
+      <div class="flag-motif" aria-hidden="true">
+        <svg viewBox="0 0 96 60" role="img" aria-label="フィリピン国旗のモチーフ">
+          <rect x="0" y="0" width="96" height="30" fill="#0038A8" />
+          <rect x="0" y="30" width="96" height="30" fill="#CE1126" />
+          <polygon points="0,0 46,30 0,60" fill="#FFFFFF" />
+          <g transform="translate(17 30)" fill="#FCD116" stroke="#FCD116">
+            <g stroke-width="1.6">
+              <line x1="0" y1="-11" x2="0" y2="-7" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(45)" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(90)" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(135)" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(180)" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(225)" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(270)" />
+              <line x1="0" y1="-11" x2="0" y2="-7" transform="rotate(315)" />
+            </g>
+            <circle r="5.2" stroke="none" />
+          </g>
+          <circle cx="34" cy="8" r="1.7" fill="#FCD116" />
+          <circle cx="34" cy="52" r="1.7" fill="#FCD116" />
+          <circle cx="6" cy="30" r="0" fill="none" />
+        </svg>
+      </div>
+      <div class="flag-head-text">
+        <div class="app-label">外国人労働者の管理</div>
+        <div class="app-sub">受入企業・在留期限・請求をまとめて確認できます</div>
+        <span class="sample-badge">試作品・サンプルデータです</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================= ホーム ================= -->
+      <section class="view active" id="view-home">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          全体のまとめ
+        </h2>
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-num"><span id="stat-companies">0</span><small>社</small></div>
+            <div class="stat-label">受入企業</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-num"><span id="stat-working">0</span><small>名</small></div>
+            <div class="stat-label">在留中の<br />労働者</div>
+          </div>
+          <div class="stat-card gold">
+            <div class="stat-num"><span id="stat-thismonth">0</span><small>名</small></div>
+            <div class="stat-label">今月<br />入国した人数</div>
+          </div>
+        </div>
+
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          お知らせ
+        </h2>
+        <div id="notice-list"></div>
+
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          よく使う機能
+        </h2>
+        <div style="display:grid; gap:10px;">
+          <button class="btn-primary" type="button" data-goto="workers">労働者をさがす</button>
+          <button class="btn-primary" type="button" data-goto="calendar">カレンダーで入国日を確認する</button>
+          <button class="btn-primary" type="button" data-goto="analytics">分析・集計を見る</button>
+          <button class="btn-ghost" type="button" data-goto="visits">訪問・出張の予定を見る</button>
+          <button class="btn-primary btn-red" type="button" data-goto="invoice">請求書を作成する</button>
+          <button class="btn-ghost" type="button" data-goto="add">労働者を追加する</button>
+        </div>
+      </section>
+
+      <!-- ================= 労働者一覧 ================= -->
+      <section class="view" id="view-workers">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          労働者一覧
+        </h2>
+        <div class="filter-box">
+          <div>
+            <label for="search-text">名前・企業名で検索</label>
+            <input type="search" id="search-text" placeholder="例：サントス、さくら製造" autocomplete="off" />
+          </div>
+          <div class="filter-row">
+            <div>
+              <label for="filter-company">受入企業</label>
+              <div class="csel" id="filter-company"></div>
+            </div>
+            <div>
+              <label for="filter-status">状態</label>
+              <div class="csel" id="filter-status"></div>
+            </div>
+          </div>
+        </div>
+        <div class="csv-box">
+          <div class="csv-title">CSV入出力（台帳の書き出し・取り込み）</div>
+          <div class="csv-row">
+            <button class="btn-ghost" type="button" id="csv-export-btn">CSVで書き出す</button>
+            <button class="btn-ghost" type="button" id="csv-import-btn">CSVを取り込む</button>
+          </div>
+          <input type="file" id="csv-file" accept=".csv,text/csv,text/plain" style="display:none;" />
+          <p class="csv-note">書き出し：今の労働者台帳をCSVファイルで保存します（Excelで開けます）。取り込み：書き出した形式のCSVを選ぶと、労働者をまとめて追加します。受入企業は企業名で照合し、無い企業は自動で追加します。</p>
+        </div>
+        <p class="result-count" id="worker-count"></p>
+        <div id="worker-list"></div>
+      </section>
+
+      <!-- ================= 企業一覧 ================= -->
+      <section class="view" id="view-companies">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          受入企業一覧
+        </h2>
+        <div id="company-list"></div>
+        <p class="footer-note" style="margin-top:14px;">管理費は「サンプル単価」です。実際の単価は企業ごとに設定できます。</p>
+      </section>
+
+      <!-- ================= カレンダー ================= -->
+      <section class="view" id="view-calendar">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          カレンダー
+        </h2>
+        <div class="cal-head">
+          <div class="cal-nav">
+            <button type="button" id="cal-prev" aria-label="前の月">← 前の月</button>
+          </div>
+          <div class="cal-title" id="cal-title">―</div>
+          <div class="cal-nav">
+            <button type="button" id="cal-today">今月</button>
+            <button type="button" id="cal-next" aria-label="次の月">次の月 →</button>
+          </div>
+        </div>
+        <div class="cal-summary" id="cal-summary"></div>
+        <div class="cal-grid" id="cal-dow"></div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-legend">
+          <span><span class="dot" style="background:var(--blue-soft); border:1px solid var(--blue);"></span>入国</span>
+          <span><span class="dot" style="background:var(--red-soft); border:1px solid var(--red);"></span>在留期限</span>
+          <span><span class="dot" style="background:#eceff4; border:1px solid #b9c2d0;"></span>帰国</span>
+          <span><span class="dot" style="background:#fff6d8; border:1px solid var(--gold-dark);"></span>訪問・出張</span>
+        </div>
+
+        <h2 class="section-title" id="cal-detail-heading">選んだ日の予定</h2>
+        <p style="font-size:13.5px; color:var(--muted); margin:0 2px 10px;">カレンダーの日付を押すと、ここまで自動でスクロールします。予定が複数ある日は、下のボックスから選ぶとその予定の場所までスクロールします。</p>
+        <div id="cal-day-detail"></div>
+
+        <h2 class="section-title">この月の入国一覧</h2>
+        <div id="cal-month-list"></div>
+
+        <h2 class="section-title">Googleカレンダー連携</h2>
+        <div class="chart-card">
+          <h3>予定をGoogleカレンダーで使う</h3>
+          <p class="chart-sub">各予定の「Googleカレンダーに追加」を押すと、その予定が入力された状態でGoogleカレンダーの作成画面が開きます。まとめて取り込む場合は、1か月分の予定ファイル（ICS）を書き出して、Googleカレンダーの「設定 → インポート」から読み込んでください。</p>
+          <button class="btn-primary" type="button" id="cal-ics-btn">この月の予定をファイルで書き出す（ICS）</button>
+          <button class="btn-ghost print-hide" type="button" id="cal-print-btn" style="margin-top:10px;">カレンダーを印刷用に表示する</button>
+          <button class="btn-ghost" type="button" data-goto="visits" style="margin-top:10px;">訪問・出張の管理を開く</button>
+        </div>
+      </section>
+
+      <!-- ================= 分析・集計 ================= -->
+      <section class="view" id="view-analytics">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          分析・集計
+        </h2>
+        <div id="analytics-content"></div>
+        <button class="btn-primary btn-red print-hide" type="button" id="analytics-print-btn">集計レポートを印刷用に表示する</button>
+        <button class="btn-ghost print-hide" type="button" id="analytics-csv-btn" style="margin-top:10px;">月別集計をCSVで書き出す</button>
+      </section>
+
+      <!-- ================= 印刷用レポート ================= -->
+      <section class="view" id="view-report">
+        <div class="print-view-head print-hide">
+          <button class="btn-ghost" type="button" id="report-back">← もどる</button>
+        </div>
+        <p class="print-hide" style="font-size:14px; color:var(--muted); margin:0 2px 10px;">印刷用の表示です。この画面のまま、お使いの機器やブラウザの印刷機能から印刷してください（下のメニューやボタンは印刷されません）。</p>
+        <div id="report-content"></div>
+      </section>
+
+      <!-- ================= 請求 ================= -->
+      <section class="view" id="view-invoice">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          請求書の作成
+        </h2>
+        <div class="filter-box">
+          <div>
+            <label for="invoice-company">請求先の企業</label>
+            <div class="csel" id="invoice-company"></div>
+          </div>
+          <div>
+            <label for="invoice-period">対象の期間（3か月）</label>
+            <div class="csel" id="invoice-period"></div>
+          </div>
+        </div>
+        <p style="font-size:14px; color:var(--muted); margin:0 2px;">
+          期間中に在籍していた方の管理費と、期間中に入国した方の初期費用を自動で集計します。
+          帰国済みの方は、帰国した月までを計算に含めます。
+        </p>
+        <div id="invoice-preview"></div>
+        <div style="margin-top:16px;">
+          <button class="btn-primary btn-red" type="button" id="issue-btn">請求書を発行する</button>
+        </div>
+      </section>
+
+      <!-- ================= 請求書（発行画面） ================= -->
+      <section class="view" id="view-issued">
+        <div class="print-view-head">
+          <button class="btn-ghost" type="button" id="issued-back">← 請求の画面へもどる</button>
+        </div>
+        <p style="font-size:14px; color:var(--muted); margin:0 2px 4px;">
+          請求書を発行しました（試作品のため、実際の送信・印刷は行われません）。下の請求書だけが表示される画面です。
+        </p>
+        <div id="invoice-issued"></div>
+      </section>
+
+      <!-- ================= 訪問・出張 ================= -->
+      <section class="view" id="view-visits">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          訪問・出張の管理
+        </h2>
+        <p style="font-size:14px; color:var(--muted); margin:0 2px 12px;">訪問予定はカレンダーにも表示されます。行き先のボタンからGoogleマップで場所と経路を確認できます。予約そのものは行わず、予約番号や便名はメモとして記録する形です（サンプルデータ）。</p>
+        <h2 class="section-title" style="margin-top:6px;">これからの予定</h2>
+        <div id="visit-upcoming"></div>
+        <h2 class="section-title">訪問の履歴</h2>
+        <div id="visit-history"></div>
+
+        <h2 class="section-title">訪問予定を追加する</h2>
+        <div class="form-error" id="visit-error"></div>
+        <form class="form-card" id="visit-form" novalidate>
+          <div class="field">
+            <label for="v-date">日付<span class="req">必須</span></label>
+            <input type="date" id="v-date" />
+          </div>
+          <div class="field">
+            <label for="v-dest">行き先<span class="req">必須</span></label>
+            <input type="text" id="v-dest" placeholder="例：さくら製造株式会社、フィリピン本社" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="v-address">住所</label>
+            <input type="text" id="v-address" placeholder="例：神奈川県横浜市鶴見区" autocomplete="off" />
+            <p class="hint">住所を入れると、Googleマップを開くボタンから場所と経路を確認できます。</p>
+          </div>
+          <div class="field">
+            <label for="v-purpose">目的</label>
+            <input type="text" id="v-purpose" placeholder="例：定期面談・現場確認" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="v-ticket">チケット・予約メモ</label>
+            <textarea id="v-ticket" placeholder="例：航空券 PR431 成田→マニラ／予約番号 AB12CD"></textarea>
+          </div>
+          <button class="btn-primary" type="submit">この内容で追加する</button>
+        </form>
+      </section>
+
+      <!-- ================= 労働者の追加 ================= -->
+      <section class="view" id="view-add">
+        <h2 class="section-title">
+          <svg class="sun-ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="#FCD116" stroke="#d9a900" stroke-width="1"><circle cx="12" cy="12" r="4.4" stroke="none"/><g stroke-width="1.8"><line x1="12" y1="1.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="7.1" y2="7.1"/><line x1="16.9" y1="16.9" x2="19.4" y2="19.4"/><line x1="19.4" y1="4.6" x2="16.9" y2="7.1"/><line x1="7.1" y1="16.9" x2="4.6" y2="19.4"/></g></g></svg>
+          労働者の追加
+        </h2>
+        <div class="form-error" id="add-error"></div>
+        <form class="form-card" id="add-form" novalidate>
+          <div class="field">
+            <label for="f-name">氏名<span class="req">必須</span></label>
+            <input type="text" id="f-name" placeholder="例：フアン・デラクルス" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f-kana">フリガナ</label>
+            <input type="text" id="f-kana" placeholder="例：フアン デラクルス" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="f-birth">生年月日</label>
+            <input type="date" id="f-birth" />
+          </div>
+          <div class="field">
+            <label for="f-nationality">国籍</label>
+            <input type="text" id="f-nationality" value="フィリピン" />
+          </div>
+          <div class="field">
+            <label for="f-company">受入企業<span class="req">必須</span></label>
+            <div class="csel" id="f-company"></div>
+          </div>
+          <div class="field">
+            <label for="f-entry">入国日<span class="req">必須</span></label>
+            <input type="date" id="f-entry" />
+          </div>
+          <div class="field">
+            <label for="f-visa">在留資格</label>
+            <div class="csel" id="f-visa"></div>
+          </div>
+          <div class="field">
+            <label for="f-expiry">在留期限</label>
+            <input type="date" id="f-expiry" />
+            <p class="hint">分からない場合は空欄でも登録できます。</p>
+          </div>
+          <div class="field">
+            <label for="f-status">状態</label>
+            <div class="csel" id="f-status"></div>
+          </div>
+          <div class="field">
+            <label for="f-memo">メモ</label>
+            <textarea id="f-memo" placeholder="例：日本語検定N4取得済み"></textarea>
+          </div>
+          <button class="btn-primary" type="submit">この内容で追加する</button>
+        </form>
+      </section>
+
+      <p class="footer-note">
+        このアプリは試作品です。表示されている企業名・氏名・金額はすべてサンプルデータで、実在のものではありません。<br />
+        管理費：1人あたり月額 30,000円（サンプル単価）／ 初期費用：入国時 1人 100,000円（サンプル）
+      </p>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <!-- 下部ナビ -->
+    <nav class="tabbar" aria-label="画面の切り替え">
+      <button type="button" data-nav="home" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        ホーム
+        <span class="tab-dot"></span>
+      </button>
+      <button type="button" data-nav="workers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20.5c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9"/><path d="M17.8 15.9c2 .6 3.3 2 3.9 4.6"/></svg>
+        労働者
+        <span class="tab-dot"></span>
+      </button>
+      <button type="button" data-nav="companies">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="18"/><path d="M16 8h4v13h-4"/><path d="M8 7h2M8 11h2M8 15h2M12 7h0M12 11h0M12 15h0"/><path d="M2 21h20"/></svg>
+        企業
+        <span class="tab-dot"></span>
+      </button>
+      <button type="button" data-nav="calendar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        予定
+        <span class="tab-dot"></span>
+      </button>
+      <button type="button" data-nav="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>
+        集計
+        <span class="tab-dot"></span>
+      </button>
+      <button type="button" data-nav="invoice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12V21l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z"/><path d="M9 8h6M9 12h6"/></svg>
+        請求
+        <span class="tab-dot"></span>
+      </button>
+      <button type="button" data-nav="add">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        追加
+        <span class="tab-dot"></span>
+      </button>
+    </nav>
+
+    <script>
+      "use strict";
+
+      /* ================= サンプルデータ ================= */
+      var MANAGEMENT_FEE = 30000;   /* 管理費（サンプル単価・1人月額） */
+      var INITIAL_FEE = 100000;     /* 初期費用（サンプル・入国時1人） */
+      var TAX_RATE = 0.10;
+
+      var COMPANIES = [
+        { id: "c1", name: "さくら製造株式会社",     location: "神奈川県横浜市鶴見区", cycleStart: 1 },
+        { id: "c2", name: "ひまわり食品工業株式会社", location: "千葉県船橋市",       cycleStart: 2 },
+        { id: "c3", name: "みなと物流株式会社",     location: "東京都江東区",         cycleStart: 3 }
+      ];
+
+      var WORKERS = [
+        {
+          id: "w1", name: "マリア・サントス", kana: "マリア サントス",
+          birth: "1998-04-12", nationality: "フィリピン", companyId: "c1",
+          entry: "2026-10-08", visa: "特定技能1号", visaExpiry: "2027-10-07",
+          status: "working", returnDate: "",
+          memo: "日本語能力試験N3取得済み。夜勤対応可。寮は会社の借り上げ住宅。",
+          interviews: [
+            { date: "2026-10-20", text: "初回面談。職場の人間関係は良好。本人から「仕事に慣れてきた」との話あり。" },
+            { date: "2026-11-18", text: "定期面談。残業時間について確認。特に困りごとはなし。" }
+          ]
+        },
+        {
+          id: "w2", name: "ホセ・レイエス", kana: "ホセ レイエス",
+          birth: "1995-09-03", nationality: "フィリピン", companyId: "c1",
+          entry: "2026-10-08", visa: "特定技能1号", visaExpiry: "2027-10-07",
+          status: "working", returnDate: "",
+          memo: "フォークリフト免許の取得を希望。工場長からの評価が高い。",
+          interviews: [
+            { date: "2026-11-05", text: "定期面談。フォークリフト講習の申込手続きを案内した。" }
+          ]
+        },
+        {
+          id: "w3", name: "アナ・クルーズ", kana: "アナ クルーズ",
+          birth: "2000-02-25", nationality: "フィリピン", companyId: "c2",
+          entry: "2026-11-15", visa: "特定技能1号", visaExpiry: "2027-11-14",
+          status: "working", returnDate: "",
+          memo: "食品加工の経験あり。アレルギーなし。",
+          interviews: [
+            { date: "2026-11-25", text: "入国後の初回面談。生活面の案内（買い物・病院）を実施。" }
+          ]
+        },
+        {
+          id: "w4", name: "マルコ・ガルシア", kana: "マルコ ガルシア",
+          birth: "1997-07-30", nationality: "フィリピン", companyId: "c2",
+          entry: "2026-11-15", visa: "技能実習2号", visaExpiry: "2027-11-14",
+          status: "working", returnDate: "",
+          memo: "日本語の勉強に意欲的。N4取得を目指している。",
+          interviews: [
+            { date: "2026-11-25", text: "入国後の初回面談。日本語教室の情報を渡した。" }
+          ]
+        },
+        {
+          id: "w5", name: "ジェニー・バウティスタ", kana: "ジェニー バウティスタ",
+          birth: "1999-12-05", nationality: "フィリピン", companyId: "c3",
+          entry: "2026-09-03", visa: "特定技能1号", visaExpiry: "2027-01-15",
+          status: "working", returnDate: "",
+          memo: "在留期限が近いため、更新手続きの準備を進めること。",
+          interviews: [
+            { date: "2026-10-10", text: "定期面談。在留期間の更新に必要な書類を確認した。" },
+            { date: "2026-11-28", text: "更新書類の準備状況を確認。会社側の書類はそろっている。" }
+          ]
+        },
+        {
+          id: "w6", name: "カルロ・メンドーサ", kana: "カルロ メンドーサ",
+          birth: "1996-05-18", nationality: "フィリピン", companyId: "c1",
+          entry: "2026-08-20", visa: "特定技能1号", visaExpiry: "2027-02-20",
+          status: "working", returnDate: "",
+          memo: "溶接の資格あり。来年、在留期間の更新予定。",
+          interviews: [
+            { date: "2026-09-15", text: "定期面談。作業服のサイズ交換を手配した。" }
+          ]
+        },
+        {
+          id: "w7", name: "ローザ・フェルナンデス", kana: "ローザ フェルナンデス",
+          birth: "2001-03-14", nationality: "フィリピン", companyId: "c3",
+          entry: "2026-12-01", visa: "特定技能1号", visaExpiry: "2027-11-30",
+          status: "working", returnDate: "",
+          memo: "今月入国したばかり。日本での生活は初めて。",
+          interviews: [
+            { date: "2026-12-02", text: "入国後の初回面談。住居と通勤経路を確認した。" }
+          ]
+        },
+        {
+          id: "w8", name: "ラモン・デルガド", kana: "ラモン デルガド",
+          birth: "1994-08-22", nationality: "フィリピン", companyId: "c2",
+          entry: "2023-12-01", visa: "特定技能1号", visaExpiry: "2026-11-30",
+          status: "returned", returnDate: "2026-11-30",
+          memo: "契約満了のため帰国。勤務態度は良好で、再来日の希望あり。",
+          interviews: [
+            { date: "2026-11-10", text: "帰国前の最終面談。荷物の発送と退寮の段取りを確認した。" }
+          ]
+        },
+        {
+          id: "w9", name: "ペドロ・ラモス", kana: "ペドロ ラモス",
+          birth: "1993-06-27", nationality: "フィリピン", companyId: "c3",
+          entry: "2024-03-01", visa: "特定技能1号", visaExpiry: "2026-10-31",
+          status: "returned", returnDate: "2026-10-31",
+          memo: "契約満了のため帰国済み。",
+          interviews: [
+            { date: "2026-10-15", text: "帰国前の最終面談。給与の精算について説明した。" }
+          ]
+        }
+      ];
+
+      /* ================= 訪問・出張（サンプルデータ） ================= */
+      var VISITS = [
+        {
+          id: "v1", date: "2026-12-10", destination: "さくら製造株式会社",
+          address: "神奈川県横浜市鶴見区", purpose: "定期面談・現場確認",
+          ticket: ""
+        },
+        {
+          id: "v2", date: "2026-12-18", destination: "フィリピン本社（送り出し機関）",
+          address: "Makati, Metro Manila, Philippines", purpose: "送り出し機関との打ち合わせ・来期の採用計画",
+          ticket: "航空券：PR431 成田→マニラ（サンプル）\n予約番号：SMP-8K2QX（サンプル）"
+        },
+        {
+          id: "v3", date: "2027-01-14", destination: "みなと物流株式会社",
+          address: "東京都江東区", purpose: "在留期間の更新手続きの打ち合わせ",
+          ticket: ""
+        },
+        {
+          id: "v4", date: "2026-11-25", destination: "ひまわり食品工業株式会社",
+          address: "千葉県船橋市", purpose: "入国後の初回面談に同行",
+          ticket: ""
+        },
+        {
+          id: "v5", date: "2026-11-06", destination: "フィリピン本社（送り出し機関）",
+          address: "Makati, Metro Manila, Philippines", purpose: "新規受入の事前打ち合わせ",
+          ticket: "航空券：PR432 マニラ→成田（サンプル）\n予約番号：SMP-3M7ZT（サンプル）"
+        }
+      ];
+
+      /* ================= 日付ユーティリティ ================= */
+      function parseDate(s) {
+        if (!s) return null;
+        var p = s.split("-");
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+      }
+      function fmtDate(s) {
+        var d = parseDate(s);
+        if (!d) return "―";
+        return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
+      }
+      function fmtYM(d) { return d.getFullYear() + "年" + (d.getMonth() + 1) + "月"; }
+      function monthStart(y, m) { return new Date(y, m, 1); }
+      function monthEnd(y, m) { return new Date(y, m + 1, 0); }
+      function addMonths(d, n) { return new Date(d.getFullYear(), d.getMonth() + n, 1); }
+      function daysBetween(a, b) { return Math.round((b - a) / 86400000); }
+      function yen(n) { return n.toLocaleString("ja-JP") + "円"; }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function today() { var t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); }
+      function companyById(id) {
+        for (var i = 0; i < COMPANIES.length; i++) if (COMPANIES[i].id === id) return COMPANIES[i];
+        return null;
+      }
+      function workerById(id) {
+        for (var i = 0; i < WORKERS.length; i++) if (WORKERS[i].id === id) return WORKERS[i];
+        return null;
+      }
+
+      /* ================= 請求期間（3か月単位） ================= */
+      /* 企業の請求サイクル： cycleStart の月から3か月ごとの期間 */
+      function periodContaining(company, date) {
+        var y = date.getFullYear(), m = date.getMonth(); /* 0-11 */
+        var startMonth1 = company.cycleStart; /* 1-3 */
+        var offset = ((m + 1 - startMonth1) % 3 + 3) % 3;
+        var start = monthStart(y, m - offset);
+        return { start: start, end: monthEnd(start.getFullYear(), start.getMonth() + 2) };
+      }
+      function periodLabel(p) {
+        return fmtYM(p.start) + "〜" + fmtYM(addMonths(p.start, 2));
+      }
+      function periodOptions(company) {
+        var cur = periodContaining(company, today());
+        var list = [];
+        for (var i = -2; i <= 1; i++) {
+          var s = addMonths(cur.start, i * 3);
+          list.push({ start: s, end: monthEnd(s.getFullYear(), s.getMonth() + 2) });
+        }
+        return list;
+      }
+
+      /* 期間内の対象月数：在籍していた月を数える（入国月・帰国月も1か月分） */
+      function enrolledMonths(worker, period) {
+        var entry = parseDate(worker.entry);
+        var ret = worker.status === "returned" && worker.returnDate ? parseDate(worker.returnDate) : null;
+        var months = [];
+        for (var i = 0; i < 3; i++) {
+          var ms = addMonths(period.start, i);
+          var me = monthEnd(ms.getFullYear(), ms.getMonth());
+          if (entry <= me && (!ret || ret >= ms)) months.push(ms);
+        }
+        return months;
+      }
+      function enteredInPeriod(worker, period) {
+        var e = parseDate(worker.entry);
+        return e >= period.start && e <= period.end;
+      }
+
+      /* ================= ページ内プルダウン ================= */
+      /* 端末標準セレクトのポップアップは、この表示環境では押した場所から
+         大きくずれた位置に浮いて出るため使わない。選択肢は押した場所の
+         真下に、ページの中で下へ開く。 */
+      function createCustomSelect(el) {
+        if (!el || el._csel) return el;
+        el._csel = { options: [], value: "" };
+        el.innerHTML =
+          '<button type="button" class="csel-toggle" aria-expanded="false" aria-haspopup="listbox">' +
+            '<span class="csel-label"></span>' +
+            '<span class="csel-chevron"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 12 16 19 9"/></svg></span>' +
+          "</button>" +
+          '<div class="csel-panel"><div class="csel-inner"><div class="csel-options" role="listbox"></div></div></div>';
+        Object.defineProperty(el, "value", {
+          configurable: true,
+          get: function () { return el._csel.value; },
+          set: function (v) { setCustomSelectValue(el, v); }
+        });
+        el._setOptions = function (options, preferred) { setCustomSelectOptions(el, options, preferred); };
+        el._getOption = function () {
+          for (var i = 0; i < el._csel.options.length; i++) {
+            if (el._csel.options[i].value === el._csel.value) return el._csel.options[i];
+          }
+          return null;
+        };
+        var toggle = el.querySelector(".csel-toggle");
+        toggle.addEventListener("click", function () {
+          var panel = el.querySelector(".csel-panel");
+          var isOpen = panel.classList.contains("open");
+          closeAllCustomSelects(null);
+          if (!isOpen) {
+            panel.classList.add("open");
+            toggle.setAttribute("aria-expanded", "true");
+          }
+        });
+        return el;
+      }
+      function closeAllCustomSelects(except) {
+        var panels = document.querySelectorAll(".csel-panel.open");
+        for (var i = 0; i < panels.length; i++) {
+          if (!except || !except.contains(panels[i])) panels[i].classList.remove("open");
+        }
+        var toggles = document.querySelectorAll(".csel-toggle[aria-expanded='true']");
+        for (var j = 0; j < toggles.length; j++) {
+          if (!except || !except.contains(toggles[j])) toggles[j].setAttribute("aria-expanded", "false");
+        }
+      }
+      function setCustomSelectValue(el, v) {
+        el._csel.value = v == null ? "" : String(v);
+        var label = "";
+        for (var i = 0; i < el._csel.options.length; i++) {
+          if (el._csel.options[i].value === el._csel.value) label = el._csel.options[i].label;
+        }
+        el.querySelector(".csel-label").textContent = label;
+        var opts = el.querySelectorAll(".csel-opt");
+        for (var j = 0; j < opts.length; j++) {
+          var on = opts[j].getAttribute("data-value") === el._csel.value;
+          opts[j].classList.toggle("selected", on);
+          opts[j].setAttribute("aria-selected", on ? "true" : "false");
+        }
+      }
+      function setCustomSelectOptions(el, options, preferred) {
+        el._csel.options = options.map(function (o) {
+          return { value: String(o.value), label: o.label, data: o.data || null };
+        });
+        var box = el.querySelector(".csel-options");
+        box.innerHTML = el._csel.options.map(function (o) {
+          return '<button type="button" class="csel-opt" role="option" aria-selected="false" data-value="' + esc(o.value) + '">' + esc(o.label) + "</button>";
+        }).join("");
+        var btns = box.querySelectorAll(".csel-opt");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener("click", function () {
+            var val = this.getAttribute("data-value");
+            var changed = val !== el._csel.value;
+            setCustomSelectValue(el, val);
+            closeAllCustomSelects(null);
+            if (changed) el.dispatchEvent(new Event("change"));
+          });
+        }
+        var target = preferred != null ? String(preferred) : el._csel.value;
+        var exists = false;
+        for (var k = 0; k < el._csel.options.length; k++) if (el._csel.options[k].value === target) exists = true;
+        if (!exists) target = el._csel.options.length ? el._csel.options[0].value : "";
+        setCustomSelectValue(el, target);
+      }
+
+      /* ================= 画面切り替え ================= */
+      var expandedWorkerId = null;
+      var reportFrom = "analytics";
+      function showView(name) {
+        var views = document.querySelectorAll(".view");
+        for (var i = 0; i < views.length; i++) views[i].classList.remove("active");
+        document.getElementById("view-" + name).classList.add("active");
+        var navName = name === "issued" ? "invoice" : (name === "report" ? reportFrom : (name === "visits" ? "home" : name));
+        var tabs = document.querySelectorAll(".tabbar button");
+        for (var j = 0; j < tabs.length; j++) {
+          tabs[j].classList.toggle("active", tabs[j].getAttribute("data-nav") === navName);
+        }
+        window.scrollTo(0, 0);
+      }
+      var tabBtns = document.querySelectorAll(".tabbar button");
+      for (var t = 0; t < tabBtns.length; t++) {
+        tabBtns[t].addEventListener("click", function () {
+          var n = this.getAttribute("data-nav");
+          if (n === "home") renderHome();
+          if (n === "workers") renderWorkers();
+          if (n === "companies") renderCompanies();
+          if (n === "calendar") renderCalendar();
+          if (n === "analytics") renderAnalytics();
+          if (n === "invoice") renderInvoice();
+          showView(n);
+        });
+      }
+      var gotoBtns = document.querySelectorAll("[data-goto]");
+      for (var g = 0; g < gotoBtns.length; g++) {
+        gotoBtns[g].addEventListener("click", function () {
+          var n = this.getAttribute("data-goto");
+          if (n === "workers") renderWorkers();
+          if (n === "calendar") renderCalendar();
+          if (n === "analytics") renderAnalytics();
+          if (n === "visits") renderVisits();
+          if (n === "invoice") renderInvoice();
+          showView(n);
+        });
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        setTimeout(function () { el.classList.remove("show"); }, 2600);
+      }
+
+      /* ================= ホーム ================= */
+      function renderHome() {
+        var t = today();
+        document.getElementById("stat-companies").textContent = COMPANIES.length;
+        var working = WORKERS.filter(function (w) { return w.status === "working"; });
+        document.getElementById("stat-working").textContent = working.length;
+        var thisMonth = WORKERS.filter(function (w) {
+          var e = parseDate(w.entry);
+          return e.getFullYear() === t.getFullYear() && e.getMonth() === t.getMonth();
+        });
+        document.getElementById("stat-thismonth").textContent = thisMonth.length;
+
+        var notices = [];
+        /* 請求時期が近い企業：現在の請求期間の終了まで60日以内 */
+        COMPANIES.forEach(function (c) {
+          var p = periodContaining(c, t);
+          var remain = daysBetween(t, p.end);
+          if (remain <= 60) {
+            notices.push({
+              type: "bill", companyId: c.id,
+              title: c.name + "の請求時期が近づいています",
+              detail: "対象期間：" + periodLabel(p) + "（期間の終了まで あと" + remain + "日）"
+            });
+          }
+        });
+        /* 在留期限が近い労働者：90日以内 */
+        working.forEach(function (w) {
+          if (!w.visaExpiry) return;
+          var remain = daysBetween(t, parseDate(w.visaExpiry));
+          if (remain <= 90) {
+            notices.push({
+              type: "visa", workerId: w.id,
+              title: w.name + "さんの在留期限が近づいています",
+              detail: "在留期限：" + fmtDate(w.visaExpiry) + "（あと" + remain + "日）／ " + companyById(w.companyId).name
+            });
+          }
+        });
+
+        var box = document.getElementById("notice-list");
+        if (notices.length === 0) {
+          box.innerHTML = '<p class="notice-none">現在、お知らせはありません。</p>';
+          return;
+        }
+        box.innerHTML = notices.map(function (n) {
+          var ico = n.type === "bill"
+            ? '<span class="notice-ico bill"><svg viewBox="0 0 24 24" fill="none" stroke="#0038A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h12V21l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21z"/><path d="M9 8h6M9 12h6"/></svg></span>'
+            : '<span class="notice-ico visa"><svg viewBox="0 0 24 24" fill="none" stroke="#a97e00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>';
+          var data = n.type === "bill"
+            ? ' data-notice-bill="' + n.companyId + '"'
+            : ' data-notice-worker="' + n.workerId + '"';
+          return '<button type="button" class="notice-card"' + data + '>' + ico +
+            '<span class="notice-body"><span class="notice-title">' + esc(n.title) + '</span>' +
+            '<span class="notice-detail" style="display:block;">' + esc(n.detail) + '</span></span></button>';
+        }).join("");
+
+        var nb = box.querySelectorAll("[data-notice-bill]");
+        for (var i = 0; i < nb.length; i++) nb[i].addEventListener("click", function () {
+          document.getElementById("invoice-company").value = this.getAttribute("data-notice-bill");
+          onInvoiceCompanyChange();
+          showView("invoice");
+        });
+        var nw = box.querySelectorAll("[data-notice-worker]");
+        for (var j = 0; j < nw.length; j++) nw[j].addEventListener("click", function () {
+          openWorker(this.getAttribute("data-notice-worker"));
+        });
+      }
+
+      /* ================= 労働者一覧 ================= */
+      function fillCompanySelect(sel, withAll) {
+        var options = withAll ? [{ value: "", label: "すべての企業" }] : [];
+        COMPANIES.forEach(function (c) { options.push({ value: c.id, label: c.name }); });
+        sel._setOptions(options);
+      }
+      function renderWorkers() {
+        var q = document.getElementById("search-text").value.trim();
+        var fc = document.getElementById("filter-company").value;
+        var fs = document.getElementById("filter-status").value;
+        var list = WORKERS.filter(function (w) {
+          if (fc && w.companyId !== fc) return false;
+          if (fs && w.status !== fs) return false;
+          if (q) {
+            var c = companyById(w.companyId);
+            var hay = w.name + " " + (w.kana || "") + " " + (c ? c.name : "");
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+        document.getElementById("worker-count").textContent = list.length + "名が表示されています";
+        var box = document.getElementById("worker-list");
+        if (list.length === 0) {
+          box.innerHTML = '<p class="empty-msg">条件に合う労働者がいません。<br />検索の言葉や絞り込みを変えてお試しください。</p>';
+          return;
+        }
+        box.innerHTML = list.map(function (w) {
+          var c = companyById(w.companyId);
+          var badge = w.status === "working"
+            ? '<span class="badge working">就労中</span>'
+            : '<span class="badge returned">帰国済み</span>';
+          var isOpen = w.id === expandedWorkerId;
+          return '<div class="worker-acc" id="acc-' + w.id + '">' +
+            '<button type="button" class="worker-card acc-head" data-acc-head="' + w.id + '" aria-expanded="' + (isOpen ? "true" : "false") + '">' +
+            '<span class="worker-top"><span><span class="worker-name">' + esc(w.name) + '</span>' +
+            (w.kana ? '<span class="worker-kana" style="display:block;">' + esc(w.kana) + "</span>" : "") +
+            '</span><span class="worker-top-right">' + badge +
+            '<span class="acc-chevron"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 12 16 19 9"/></svg></span>' +
+            "</span></span>" +
+            '<span class="worker-meta" style="display:block;">受入企業：<b>' + esc(c ? c.name : "―") + "</b><br />" +
+            "入国日：" + fmtDate(w.entry) +
+            (w.status === "returned" && w.returnDate ? "　／　帰国日：" + fmtDate(w.returnDate) : "") +
+            "</span></button>" +
+            '<div class="acc-panel' + (isOpen ? " open" : "") + '"><div class="acc-inner"><div class="acc-body">' +
+            workerDetailHtml(w) +
+            "</div></div></div></div>";
+        }).join("");
+        var heads = box.querySelectorAll("[data-acc-head]");
+        for (var i = 0; i < heads.length; i++) {
+          heads[i].addEventListener("click", onAccHeadClick);
+        }
+        var forms = box.querySelectorAll(".interview-form");
+        for (var f = 0; f < forms.length; f++) {
+          var dInput = forms[f].querySelector(".iv-date");
+          var nowD = new Date();
+          dInput.value = nowD.getFullYear() + "-" + String(nowD.getMonth() + 1).padStart(2, "0") + "-" + String(nowD.getDate()).padStart(2, "0");
+          forms[f].addEventListener("submit", onInterviewSubmit);
+        }
+      }
+
+      /* アコーディオンの開閉（管理画面で決めた形）：
+         開く時＝まず選んだ人のカードが画面の一番上（固定ヘッダーの下）まで移動し、
+         止まってから、そこから下へ開く。移動と展開は同時に行わない。
+         閉じる時＝スクロールはせず、その場で下から畳む（下端が上へ戻る）。 */
+      var accBusy = false;
+      function onAccHeadClick() {
+        if (accBusy) return;
+        var id = this.getAttribute("data-acc-head");
+        var wrap = document.getElementById("acc-" + id);
+        if (!wrap) return;
+        var panel = wrap.querySelector(".acc-panel");
+        if (panel.classList.contains("open")) {
+          /* 閉じる：その場で下から畳むだけ。スクロールは動かさない */
+          panel.classList.remove("open");
+          this.setAttribute("aria-expanded", "false");
+          expandedWorkerId = null;
+          return;
+        }
+        /* 開く：①他の開いたパネルはアニメーションなしで即時に閉じる
+                ②カードを一番上へ移動する ③止まってから下へ開く */
+        accBusy = true;
+        var headEl = this;
+        var openPanels = document.querySelectorAll(".acc-panel.open");
+        for (var i = 0; i < openPanels.length; i++) {
+          openPanels[i].style.transition = "none";
+          openPanels[i].classList.remove("open");
+        }
+        var heads = document.querySelectorAll("[data-acc-head]");
+        for (var j = 0; j < heads.length; j++) heads[j].setAttribute("aria-expanded", "false");
+        void wrap.offsetHeight; /* 閉じた状態でレイアウトを確定させる */
+        for (var k = 0; k < openPanels.length; k++) openPanels[k].style.transition = "";
+        expandedWorkerId = id;
+        scrollCardToTopThen(wrap, function () {
+          panel.classList.add("open");
+          headEl.setAttribute("aria-expanded", "true");
+          accBusy = false;
+        });
+      }
+      /* カードを画面の一番上へ移動し、スクロールが止まってから done を呼ぶ */
+      function scrollCardToTopThen(el, done) {
+        var header = document.querySelector(".flag-header");
+        var headerH = header ? header.offsetHeight : 0;
+        var target = el.getBoundingClientRect().top + window.pageYOffset - headerH - 6;
+        if (target < 0) target = 0;
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce || Math.abs(window.pageYOffset - target) < 3) {
+          window.scrollTo(0, target);
+          done();
+          return;
+        }
+        window.scrollTo({ top: target, behavior: "smooth" });
+        var lastY = window.pageYOffset;
+        var stable = 0;
+        var start = Date.now();
+        (function check() {
+          var y = window.pageYOffset;
+          if (Math.abs(y - target) < 3 || Date.now() - start > 900) { done(); return; }
+          if (Math.abs(y - lastY) < 1) {
+            stable++;
+            if (stable >= 4) { done(); return; }
+          } else {
+            stable = 0;
+          }
+          lastY = y;
+          requestAnimationFrame(check);
+        })();
+      }
+      function onInterviewSubmit(e) {
+        e.preventDefault();
+        var w = workerById(this.getAttribute("data-iv-worker"));
+        if (!w) return;
+        var text = this.querySelector(".iv-text").value.trim();
+        var date = this.querySelector(".iv-date").value;
+        if (!text || !date) { showToast("面談日と内容を入力してください"); return; }
+        w.interviews.push({ date: date, text: text });
+        expandedWorkerId = w.id;
+        renderWorkers();
+        showToast("面談の記録を追加しました");
+      }
+      /* お知らせから：労働者一覧でその人のアコーディオンを、
+         一覧タップと同じ形（カードが一番上へ移動→下へ開く）で開く */
+      function openWorker(id) {
+        document.getElementById("search-text").value = "";
+        document.getElementById("filter-company").value = "";
+        document.getElementById("filter-status").value = "";
+        expandedWorkerId = null;
+        renderWorkers();
+        showView("workers");
+        var head = document.querySelector('[data-acc-head="' + id + '"]');
+        if (head) head.click();
+      }
+      document.getElementById("search-text").addEventListener("input", renderWorkers);
+      document.getElementById("filter-company").addEventListener("change", renderWorkers);
+      document.getElementById("filter-status").addEventListener("change", renderWorkers);
+
+      /* ================= Googleカレンダー連携 ================= */
+      /* 予定1件を、Googleカレンダーの作成画面（入力済み）で開くためのURL。
+         終日予定として、対象日1日分を登録する形にする。 */
+      function gcalDateStr(s) { return s ? s.replace(/-/g, "") : ""; }
+      function gcalNextDayStr(s) {
+        var d = parseDate(s); if (!d) return "";
+        d.setDate(d.getDate() + 1);
+        return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+      }
+      function gcalUrl(title, dateStr, details) {
+        return "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+          "&text=" + encodeURIComponent(title) +
+          "&dates=" + gcalDateStr(dateStr) + "/" + gcalNextDayStr(dateStr) +
+          "&details=" + encodeURIComponent(details || "");
+      }
+      function eventTitle(ev) {
+        if (ev.type === "visit") return "訪問：" + ev.visit.destination;
+        if (ev.type === "entry") return "入国：" + ev.worker.name + "さん";
+        if (ev.type === "expiry") return "在留期限：" + ev.worker.name + "さん";
+        return "帰国：" + ev.worker.name + "さん";
+      }
+      function eventDetails(ev) {
+        if (ev.type === "visit") {
+          return "行き先：" + ev.visit.destination + "\n住所：" + (ev.visit.address || "―") +
+            "\n目的：" + (ev.visit.purpose || "―") + (ev.visit.ticket ? "\nチケット・予約メモ：\n" + ev.visit.ticket : "");
+        }
+        var c = companyById(ev.worker.companyId);
+        return "受入企業：" + (c ? c.name : "―") + "\n入国日：" + fmtDate(ev.worker.entry) +
+          "\n在留資格：" + ev.worker.visa + "\n在留期限：" + fmtDate(ev.worker.visaExpiry);
+      }
+      function visitGcalBtnHtml(v) {
+        var ev = { type: "visit", date: v.date, visit: v };
+        return '<a class="gcal-btn" target="_blank" rel="noopener" href="' +
+          esc(gcalUrl(eventTitle(ev), v.date, eventDetails(ev))) + '">Googleカレンダーに追加</a>';
+      }
+      function mapsUrl(v) {
+        var q = (v.destination || "") + " " + (v.address || "");
+        return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q.trim());
+      }
+      function mapsBtnHtml(v) {
+        if (!v.address && !v.destination) return "";
+        return '<a class="map-btn" target="_blank" rel="noopener" href="' + esc(mapsUrl(v)) + '">Googleマップで開く</a>';
+      }
+      function gcalBtnHtml(ev) {
+        var label = ev.type === "entry" ? "入国日をGoogleカレンダーに追加"
+          : ev.type === "expiry" ? "在留期限をGoogleカレンダーに追加"
+          : "Googleカレンダーに追加";
+        return '<a class="gcal-btn" target="_blank" rel="noopener" href="' +
+          esc(gcalUrl(eventTitle(ev), ev.date, eventDetails(ev))) + '">' + label + '</a>';
+      }
+
+      /* ================= 労働者詳細（アコーディオンの中身） ================= */
+      function workerDetailHtml(w) {
+        var c = companyById(w.companyId);
+        var t = today();
+        var expiryNote = "";
+        if (w.status === "working" && w.visaExpiry) {
+          var remain = daysBetween(t, parseDate(w.visaExpiry));
+          if (remain <= 90) expiryNote = '　<span class="badge warn">あと' + remain + "日</span>";
+        }
+        var interviews = w.interviews.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+        var interviewHtml = interviews.length
+          ? interviews.map(function (iv) {
+              return '<div class="interview-item"><div class="interview-date">' + fmtDate(iv.date) + '</div><div class="interview-text">' + esc(iv.text) + "</div></div>";
+            }).join("")
+          : '<p class="notice-none">面談の記録はまだありません。</p>';
+
+        return '<h3 class="acc-sec">基本情報</h3>' +
+          '<dl class="kv">' +
+            "<div><dt>生年月日</dt><dd>" + fmtDate(w.birth) + "</dd></div>" +
+            "<div><dt>国籍</dt><dd>" + esc(w.nationality) + "</dd></div>" +
+            "<div><dt>受入企業</dt><dd>" + esc(c ? c.name : "―") + "</dd></div>" +
+            "<div><dt>入国日</dt><dd>" + fmtDate(w.entry) + "</dd></div>" +
+            "<div><dt>在留資格</dt><dd>" + esc(w.visa) + "</dd></div>" +
+            "<div><dt>在留期限</dt><dd>" + fmtDate(w.visaExpiry) + expiryNote + "</dd></div>" +
+            (w.status === "returned" ? "<div><dt>帰国日</dt><dd>" + fmtDate(w.returnDate) + "</dd></div>" : "") +
+            "<div><dt>状態</dt><dd>" + (w.status === "working" ? "就労中" : "帰国済み") + "</dd></div>" +
+          "</dl>" +
+          '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+            gcalBtnHtml({ type: "entry", date: w.entry, worker: w }) +
+            (w.visaExpiry ? gcalBtnHtml({ type: "expiry", date: w.visaExpiry, worker: w }) : "") +
+          "</div>" +
+          '<h3 class="acc-sec">メモ</h3>' +
+          '<p class="memo-text">' + (w.memo ? esc(w.memo) : "（メモはありません）") + "</p>" +
+          '<h3 class="acc-sec">面談の記録</h3>' +
+          interviewHtml +
+          '<form class="mini-form interview-form" data-iv-worker="' + w.id + '">' +
+            '<input type="date" class="iv-date" aria-label="面談日" />' +
+            '<textarea class="iv-text" placeholder="面談の内容を入力してください" aria-label="面談の内容"></textarea>' +
+            '<button class="btn-ghost" type="submit">面談の記録を追加する</button>' +
+          "</form>";
+      }
+
+      /* ================= 企業一覧 ================= */
+      function renderCompanies() {
+        var box = document.getElementById("company-list");
+        box.innerHTML = COMPANIES.map(function (c) {
+          var count = WORKERS.filter(function (w) { return w.companyId === c.id && w.status === "working"; }).length;
+          var next = periodContaining(c, today());
+          return '<div class="company-card">' +
+            '<div class="company-name">' + esc(c.name) + "</div>" +
+            '<div class="company-loc">所在地：' + esc(c.location) + "</div>" +
+            '<div class="company-stats">' +
+              '<div class="company-stat"><div class="v">' + count + '<small>名</small></div><div class="k">在籍人数<br />（就労中）</div></div>' +
+              '<div class="company-stat"><div class="v">' + yen(MANAGEMENT_FEE) + '</div><div class="k">管理費<br />1人あたり月額<br />（サンプル単価）</div></div>' +
+              '<div class="company-stat"><div class="v">3<small>か月ごと</small></div><div class="k">請求の間隔<br />次回対象：' + fmtYM(next.start) + "〜</div></div>" +
+            "</div></div>";
+        }).join("");
+      }
+
+      /* ================= 請求 ================= */
+      function calcInvoice(company, period) {
+        var rows = [];
+        var subtotal = 0;
+        WORKERS.filter(function (w) { return w.companyId === company.id; }).forEach(function (w) {
+          var months = enrolledMonths(w, period);
+          if (months.length > 0) {
+            var amount = months.length * MANAGEMENT_FEE;
+            subtotal += amount;
+            var note = "";
+            var noteClass = "row-note";
+            if (w.status === "returned") {
+              note = "帰国済み（" + fmtDate(w.returnDate) + "帰国）のため、帰国した月までを計算に含めています";
+              noteClass = "row-note ret";
+            } else if (parseDate(w.entry) > period.start) {
+              note = fmtDate(w.entry) + "入国のため、入国した月から計算しています";
+            }
+            rows.push({
+              item: "管理費（" + w.name + "さん）",
+              detail: months.length + "か月 × " + yen(MANAGEMENT_FEE),
+              amount: amount, note: note, noteClass: noteClass
+            });
+          } else if (w.status === "returned") {
+            rows.push({
+              item: "管理費（" + w.name + "さん）",
+              detail: "対象期間中の在籍なし",
+              amount: 0,
+              note: "帰国済み（" + fmtDate(w.returnDate) + "帰国）のため、この期間は計算に含めていません",
+              noteClass: "row-note ret"
+            });
+          }
+          if (enteredInPeriod(w, period)) {
+            subtotal += INITIAL_FEE;
+            rows.push({
+              item: "初期費用（" + w.name + "さん）",
+              detail: fmtDate(w.entry) + "入国分",
+              amount: INITIAL_FEE, note: "", noteClass: "row-note"
+            });
+          }
+        });
+        var tax = Math.floor(subtotal * TAX_RATE);
+        return { rows: rows, subtotal: subtotal, tax: tax, total: subtotal + tax };
+      }
+
+      function invoiceHtml(company, period, calc) {
+        var now = new Date();
+        var invNo = "SMP-" + company.id.toUpperCase() + "-" +
+          period.start.getFullYear() + String(period.start.getMonth() + 1).padStart(2, "0");
+        var rowsHtml = calc.rows.length ? calc.rows.map(function (r) {
+          return "<tr><td>" + esc(r.item) +
+            (r.note ? '<span class="' + r.noteClass + '">' + esc(r.note) + "</span>" : "") +
+            '</td><td class="num">' + esc(r.detail) + '</td><td class="num">' + yen(r.amount) + "</td></tr>";
+        }).join("") : '<tr><td colspan="3">この期間の請求対象はありません。</td></tr>';
+
+        return '<div class="invoice-paper">' +
+          "<h3>請求書</h3>" +
+          '<div class="invoice-meta"><span>請求書番号：' + invNo + "（サンプル）</span><span>発行日：" +
+            now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日</span></div>" +
+          '<div class="invoice-to">' + esc(company.name) + " <small>御中</small></div>" +
+          '<div class="invoice-from"><span class="fname">サンプル人材サポート株式会社</span>（サンプル）<br />' +
+            "〒000-0000 サンプル県サンプル市1-2-3（架空の住所です）<br />担当：管理部</div>" +
+          '<div class="invoice-total-box"><span class="k">ご請求金額（税込）</span><span class="v">' + yen(calc.total) + "</span></div>" +
+          '<table class="invoice-table"><thead><tr><th>項目</th><th class="num">内訳</th><th class="num">金額</th></tr></thead><tbody>' +
+            rowsHtml +
+            '<tr class="subtotal"><td colspan="2" class="num">小計</td><td class="num">' + yen(calc.subtotal) + "</td></tr>" +
+            '<tr class="tax"><td colspan="2" class="num">消費税（10%）</td><td class="num">' + yen(calc.tax) + "</td></tr>" +
+            '<tr class="grand"><td colspan="2" class="num">合計</td><td class="num">' + yen(calc.total) + "</td></tr>" +
+          "</tbody></table>" +
+          '<div class="invoice-notes">' +
+            "対象期間：" + periodLabel(period) + "（3か月分）<br />" +
+            "管理費は1人あたり月額 " + yen(MANAGEMENT_FEE) + "、初期費用は入国時1人 " + yen(INITIAL_FEE) + " で計算しています。<br />" +
+            "計算ルール（サンプル）：入国した月・帰国した月も1か月分として数えます。<br />" +
+            "お振込先：サンプル銀行 サンプル支店 普通 0000000（サンプル）<br />" +
+            '<span class="sample-note">※ この請求書は試作品のサンプルです。金額はすべてサンプル単価による試算で、実際の請求ではありません。</span>' +
+          "</div></div>";
+      }
+
+      function currentInvoiceSelection() {
+        var company = companyById(document.getElementById("invoice-company").value) || COMPANIES[0];
+        var sel = document.getElementById("invoice-period");
+        var opt = sel._getOption ? sel._getOption() : null;
+        var period = opt && opt.data ? { start: parseDate(opt.data.start), end: parseDate(opt.data.end) } : periodContaining(company, today());
+        return { company: company, period: period };
+      }
+      function fillPeriodSelect(company) {
+        var sel = document.getElementById("invoice-period");
+        var opts = periodOptions(company);
+        var options = opts.map(function (p, i) {
+          var s = p.start.getFullYear() + "-" + String(p.start.getMonth() + 1).padStart(2, "0") + "-01";
+          var e = p.end.getFullYear() + "-" + String(p.end.getMonth() + 1).padStart(2, "0") + "-" + p.end.getDate();
+          return { value: String(i), label: periodLabel(p), data: { start: s, end: e } };
+        });
+        sel._setOptions(options, "2");
+      }
+      function renderInvoice() {
+        var s = currentInvoiceSelection();
+        var calc = calcInvoice(s.company, s.period);
+        document.getElementById("invoice-preview").innerHTML = invoiceHtml(s.company, s.period, calc);
+      }
+      function onInvoiceCompanyChange() {
+        var company = companyById(document.getElementById("invoice-company").value) || COMPANIES[0];
+        fillPeriodSelect(company);
+        renderInvoice();
+      }
+      document.getElementById("invoice-company").addEventListener("change", onInvoiceCompanyChange);
+      document.getElementById("invoice-period").addEventListener("change", renderInvoice);
+      document.getElementById("issue-btn").addEventListener("click", function () {
+        var s = currentInvoiceSelection();
+        var calc = calcInvoice(s.company, s.period);
+        document.getElementById("invoice-issued").innerHTML = invoiceHtml(s.company, s.period, calc);
+        showView("issued");
+        showToast("請求書を発行しました（サンプル）");
+      });
+      document.getElementById("issued-back").addEventListener("click", function () { showView("invoice"); });
+
+      /* ================= 労働者の追加 ================= */
+      document.getElementById("add-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var err = document.getElementById("add-error");
+        var name = document.getElementById("f-name").value.trim();
+        var companyId = document.getElementById("f-company").value;
+        var entry = document.getElementById("f-entry").value;
+        if (!name || !companyId || !entry) {
+          err.textContent = "氏名・受入企業・入国日は必ず入力してください。";
+          err.style.display = "block";
+          window.scrollTo(0, 0);
+          return;
+        }
+        err.style.display = "none";
+        var status = document.getElementById("f-status").value;
+        WORKERS.push({
+          id: "w" + Date.now(),
+          name: name,
+          kana: document.getElementById("f-kana").value.trim(),
+          birth: document.getElementById("f-birth").value,
+          nationality: document.getElementById("f-nationality").value.trim() || "フィリピン",
+          companyId: companyId,
+          entry: entry,
+          visa: document.getElementById("f-visa").value,
+          visaExpiry: document.getElementById("f-expiry").value,
+          status: status,
+          returnDate: "",
+          memo: document.getElementById("f-memo").value.trim(),
+          interviews: []
+        });
+        this.reset();
+        document.getElementById("f-company").value = COMPANIES[0].id;
+        document.getElementById("f-visa").value = "特定技能1号";
+        document.getElementById("f-status").value = "working";
+        document.getElementById("f-nationality").value = "フィリピン";
+        renderWorkers();
+        renderHome();
+        showView("workers");
+        showToast(name + "さんを追加しました");
+      });
+
+      /* ================= カレンダー ================= */
+      var calCursor = monthStart(today().getFullYear(), today().getMonth());
+      var calSelected = null; /* "YYYY-MM-DD" */
+      function isoOf(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+      function eventsOn(dateStr) {
+        var evs = [];
+        WORKERS.forEach(function (w) {
+          if (w.entry === dateStr) evs.push({ type: "entry", date: dateStr, worker: w });
+          if (w.visaExpiry === dateStr && w.status === "working") evs.push({ type: "expiry", date: dateStr, worker: w });
+          if (w.status === "returned" && w.returnDate === dateStr) evs.push({ type: "return", date: dateStr, worker: w });
+        });
+        VISITS.forEach(function (v) {
+          if (v.date === dateStr) evs.push({ type: "visit", date: dateStr, visit: v });
+        });
+        return evs;
+      }
+      function eventsInMonth(y, m, type) {
+        var out = [];
+        WORKERS.forEach(function (w) {
+          var checks = [
+            { type: "entry", date: w.entry },
+            { type: "expiry", date: w.status === "working" ? w.visaExpiry : "" },
+            { type: "return", date: w.status === "returned" ? w.returnDate : "" }
+          ];
+          checks.forEach(function (ch) {
+            if (!ch.date) return;
+            var d = parseDate(ch.date);
+            if (d.getFullYear() === y && d.getMonth() === m && (!type || ch.type === type)) {
+              out.push({ type: ch.type, date: ch.date, worker: w });
+            }
+          });
+        });
+        if (!type || type === "visit") {
+          VISITS.forEach(function (v) {
+            var d = parseDate(v.date);
+            if (d && d.getFullYear() === y && d.getMonth() === m) out.push({ type: "visit", date: v.date, visit: v });
+          });
+        }
+        out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+        return out;
+      }
+      function renderCalendar() {
+        var y = calCursor.getFullYear(), m = calCursor.getMonth();
+        if (!calSelected) calSelected = isoOf(today());
+        document.getElementById("cal-title").textContent = y + "年" + (m + 1) + "月";
+        var entries = eventsInMonth(y, m, "entry");
+        var returns = eventsInMonth(y, m, "return");
+        var expiries = eventsInMonth(y, m, "expiry");
+        document.getElementById("cal-summary").innerHTML =
+          '<div class="cal-sum"><div class="v">' + entries.length + '<small>名</small></div><div class="k">この月の入国</div></div>' +
+          '<div class="cal-sum"><div class="v">' + returns.length + '<small>名</small></div><div class="k">この月の帰国</div></div>' +
+          '<div class="cal-sum"><div class="v">' + expiries.length + '<small>件</small></div><div class="k">在留期限（就労中）</div></div>';
+
+        document.getElementById("cal-dow").innerHTML =
+          ["日", "月", "火", "水", "木", "金", "土"].map(function (d, i) {
+            return '<div class="cal-dow' + (i === 0 ? " sun" : i === 6 ? " sat" : "") + '">' + d + "</div>";
+          }).join("");
+
+        var first = new Date(y, m, 1);
+        var startOffset = first.getDay();
+        var gridStart = new Date(y, m, 1 - startOffset);
+        var cells = "";
+        var todayStr = isoOf(today());
+        for (var i = 0; i < 42; i++) {
+          var d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+          var ds = isoOf(d);
+          var evs = eventsOn(ds);
+          var evHtml = evs.slice(0, 2).map(function (ev) {
+            var cls = ev.type === "entry" ? "entry" : ev.type === "expiry" ? "expiry" : ev.type === "visit" ? "visit" : "ret";
+            var mark = ev.type === "entry" ? "入国" : ev.type === "expiry" ? "期限" : ev.type === "visit" ? "訪問" : "帰国";
+            var label = ev.type === "visit" ? ev.visit.destination : ev.worker.name;
+            return '<span class="cal-ev ' + cls + '">' + mark + " " + esc(label) + "</span>";
+          }).join("");
+          if (evs.length > 2) evHtml += '<span class="cal-ev ret">ほか' + (evs.length - 2) + "件</span>";
+          cells += '<button type="button" class="cal-cell' +
+            (d.getMonth() !== m ? " other" : "") +
+            (ds === todayStr ? " today" : "") +
+            (ds === calSelected ? " selected" : "") +
+            '" data-cal-date="' + ds + '"><span class="cal-daynum">' + d.getDate() + "</span>" + evHtml + "</button>";
+          if (i >= 35 && d.getDate() <= 7 && d.getDay() === 6 && new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getMonth() !== m) break;
+        }
+        var grid = document.getElementById("cal-grid");
+        grid.innerHTML = cells;
+        var cellBtns = grid.querySelectorAll("[data-cal-date]");
+        for (var b = 0; b < cellBtns.length; b++) {
+          cellBtns[b].addEventListener("click", function () {
+            calSelected = this.getAttribute("data-cal-date");
+            var d = parseDate(calSelected);
+            if (d.getFullYear() !== calCursor.getFullYear() || d.getMonth() !== calCursor.getMonth()) {
+              calCursor = monthStart(d.getFullYear(), d.getMonth());
+            }
+            renderCalendar();
+            /* 日付を押したら「選んだ日の予定」まで自動でスクロールする */
+            requestAnimationFrame(function () {
+              setTimeout(function () { scrollToCalDetailTop(); }, 30);
+            });
+          });
+        }
+        renderCalDayDetail();
+        /* この月の入国一覧 */
+        var ml = document.getElementById("cal-month-list");
+        if (entries.length === 0) {
+          ml.innerHTML = '<p class="notice-none">この月に入国した方はいません。</p>';
+        } else {
+          ml.innerHTML = entries.map(function (ev) {
+            var c = companyById(ev.worker.companyId);
+            var d2 = parseDate(ev.date);
+            return '<button type="button" class="month-list-item" data-cal-worker="' + ev.worker.id + '">' +
+              '<span class="ml-date">' + (d2.getMonth() + 1) + "月" + d2.getDate() + "日</span>" +
+              '<span class="ml-body"><span class="ml-name">' + esc(ev.worker.name) + "さん</span>" +
+              '<span class="ml-meta" style="display:block;">' + esc(c ? c.name : "―") + "／" + esc(ev.worker.visa) + "</span></span></button>";
+          }).join("");
+          var items = ml.querySelectorAll("[data-cal-worker]");
+          for (var k = 0; k < items.length; k++) {
+            items[k].addEventListener("click", function () { openWorker(this.getAttribute("data-cal-worker")); });
+          }
+        }
+      }
+      /* カレンダー詳細へのスクロール：固定ヘッダーの下に目標が来る位置まで滑らかに移動する */
+      function scrollToCalEl(el) {
+        if (!el) return;
+        var header = document.querySelector(".flag-header");
+        var headerH = header ? header.offsetHeight : 0;
+        var target = el.getBoundingClientRect().top + window.pageYOffset - headerH - 8;
+        if (target < 0) target = 0;
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reduce) { window.scrollTo(0, target); return; }
+        window.scrollTo({ top: target, behavior: "smooth" });
+      }
+      function scrollToCalDetailTop() {
+        var heading = document.getElementById("cal-detail-heading");
+        scrollToCalEl(heading || document.getElementById("cal-day-detail"));
+      }
+      function scrollToCalEvent(idx) {
+        var target = document.getElementById("cal-ev-" + idx);
+        if (!target) { scrollToCalDetailTop(); return; }
+        var items = document.querySelectorAll("#cal-day-detail .event-item");
+        for (var i = 0; i < items.length; i++) items[i].classList.remove("focused");
+        target.classList.add("focused");
+        scrollToCalEl(target);
+      }
+      function calPickerLabel(ev) {
+        if (ev.type === "visit") {
+          return { kind: "訪問・出張", name: ev.visit.destination, meta: ev.visit.purpose || "" };
+        }
+        var c = companyById(ev.worker.companyId);
+        var kind = ev.type === "entry" ? "入国" : ev.type === "expiry" ? "在留期限" : "帰国";
+        return { kind: kind, name: ev.worker.name + "さん", meta: (c ? c.name : "") + (ev.worker.visa ? "／" + ev.worker.visa : "") };
+      }
+      function renderCalDayDetail() {
+        var box = document.getElementById("cal-day-detail");
+        var evs = eventsOn(calSelected);
+        var head = '<p class="result-count" style="margin-bottom:8px;">' + fmtDate(calSelected) + "（" + evs.length + "件）</p>";
+        if (evs.length === 0) {
+          box.innerHTML = head + '<p class="notice-none">この日の予定はありません。</p>';
+          return;
+        }
+        var pickerHtml = "";
+        if (evs.length > 1) {
+          pickerHtml = '<div class="cal-picker" id="cal-picker" role="group" aria-label="この日の予定を選ぶ">' +
+            '<div class="cal-picker-head">この日は ' + evs.length + '件の予定があります</div>' +
+            '<div class="cal-picker-sub">見たい予定を押すと、その予定の場所まで下へスクロールします。</div>' +
+            '<div class="cal-picker-list">' +
+            evs.map(function (ev, idx) {
+              var lb = calPickerLabel(ev);
+              return '<button type="button" class="cal-picker-btn" data-cal-pick="' + idx + '">' +
+                '<span class="pk-main"><span class="pk-name">' + esc(lb.kind) + "：" + esc(lb.name) + '</span>' +
+                (lb.meta ? '<span class="pk-meta">' + esc(lb.meta) + "</span>" : "") + "</span>" +
+                '<span class="pk-arrow" aria-hidden="true">↓</span></button>';
+            }).join("") +
+            "</div></div>";
+        }
+        box.innerHTML = head + pickerHtml + evs.map(function (ev, idx) {
+          if (ev.type === "visit") {
+            var v = ev.visit;
+            return '<div class="event-item" id="cal-ev-' + idx + '"><div class="ev-head"><span class="ev-name">' + esc(v.destination) + '</span><span class="badge goldb">訪問・出張</span></div>' +
+              '<div class="ev-meta">目的：' + esc(v.purpose || "―") + (v.address ? "<br />住所：" + esc(v.address) : "") + "</div>" +
+              (v.ticket ? '<div class="ticket-memo"><span class="tk">チケット・予約メモ</span>' + esc(v.ticket) + "</div>" : "") +
+              "<div>" + mapsBtnHtml(v) + visitGcalBtnHtml(v) + "</div></div>";
+          }
+          var c = companyById(ev.worker.companyId);
+          var badge = ev.type === "entry" ? '<span class="badge info">入国</span>'
+            : ev.type === "expiry" ? '<span class="badge warn">在留期限</span>'
+            : '<span class="badge returned">帰国</span>';
+          return '<div class="event-item" id="cal-ev-' + idx + '"><div class="ev-head"><span class="ev-name">' + esc(ev.worker.name) + "さん</span>" + badge + "</div>" +
+            '<div class="ev-meta">受入企業：' + esc(c ? c.name : "―") + "／在留資格：" + esc(ev.worker.visa) + "</div>" +
+            gcalBtnHtml(ev) + "</div>";
+        }).join("");
+        var picks = box.querySelectorAll("[data-cal-pick]");
+        for (var p = 0; p < picks.length; p++) {
+          picks[p].addEventListener("click", function () {
+            var idx = this.getAttribute("data-cal-pick");
+            /* 選択したら、その予定の位置までスクロールする（少し待ってレイアウト確定後に移動） */
+            requestAnimationFrame(function () { scrollToCalEvent(idx); });
+          });
+        }
+      }
+      document.getElementById("cal-prev").addEventListener("click", function () {
+        calCursor = addMonths(calCursor, -1); renderCalendar();
+      });
+      document.getElementById("cal-next").addEventListener("click", function () {
+        calCursor = addMonths(calCursor, 1); renderCalendar();
+      });
+      document.getElementById("cal-today").addEventListener("click", function () {
+        calCursor = monthStart(today().getFullYear(), today().getMonth());
+        calSelected = isoOf(today()); renderCalendar();
+        requestAnimationFrame(function () {
+          setTimeout(function () { scrollToCalDetailTop(); }, 30);
+        });
+      });
+      /* ICS書き出し：表示中の月の予定をまとめたファイル。Googleカレンダーのインポートで読み込める */
+      function downloadFile(name, text, mime) {
+        var blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      }
+      document.getElementById("cal-ics-btn").addEventListener("click", function () {
+        var y = calCursor.getFullYear(), m = calCursor.getMonth();
+        var evs = eventsInMonth(y, m, null);
+        if (evs.length === 0) { showToast("この月の予定はありません"); return; }
+        var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ArchDesignKobo//WorkerCalendar//JP"];
+        evs.forEach(function (ev, i) {
+          lines.push("BEGIN:VEVENT");
+          lines.push("UID:" + (ev.type === "visit" ? ev.visit.id : ev.worker.id) + "-" + ev.type + "-" + ev.date + "@sample");
+          lines.push("DTSTART;VALUE=DATE:" + gcalDateStr(ev.date));
+          lines.push("DTEND;VALUE=DATE:" + gcalNextDayStr(ev.date));
+          lines.push("SUMMARY:" + eventTitle(ev));
+          lines.push("DESCRIPTION:" + eventDetails(ev).replace(/\n/g, "\\n"));
+          lines.push("END:VEVENT");
+        });
+        lines.push("END:VCALENDAR");
+        downloadFile("予定_" + y + "年" + (m + 1) + "月.ics", "﻿" + lines.join("\r\n"), "text/calendar;charset=utf-8");
+        showToast(evs.length + "件の予定を書き出しました");
+      });
+      document.getElementById("cal-print-btn").addEventListener("click", function () {
+        renderReport("calendar");
+        showView("report");
+      });
+
+      /* ================= 分析・集計 ================= */
+      var CHART_COLORS = ["#0038a8", "#ce1126", "#0d7a4a", "#d9a900", "#5c6a7d", "#7a4a21"];
+      function countEntries(y, m) {
+        return WORKERS.filter(function (w) {
+          var d = parseDate(w.entry); return d.getFullYear() === y && d.getMonth() === m;
+        }).length;
+      }
+      function countReturns(y, m) {
+        return WORKERS.filter(function (w) {
+          if (w.status !== "returned" || !w.returnDate) return false;
+          var d = parseDate(w.returnDate); return d.getFullYear() === y && d.getMonth() === m;
+        }).length;
+      }
+      function lastMonths(n) {
+        var t = today(); var out = [];
+        for (var i = n - 1; i >= 0; i--) {
+          var d = addMonths(monthStart(t.getFullYear(), t.getMonth()), -i);
+          out.push({ y: d.getFullYear(), m: d.getMonth(), label: (d.getMonth() + 1) + "月", full: fmtYM(d) });
+        }
+        return out;
+      }
+      function barChartSVG(series) {
+        /* 棒グラフ：0基点。最大値から目盛りを決め、全バーに値ラベルを付ける */
+        var W = 680, H = 250, PL = 34, PR = 8, PT = 26, PB = 30;
+        var plotW = W - PL - PR, plotH = H - PT - PB;
+        var maxV = 0;
+        series.forEach(function (s) { if (s.value > maxV) maxV = s.value; });
+        var yMax = Math.max(3, maxV);
+        var ticks = "";
+        for (var v = 0; v <= yMax; v++) {
+          var ty = PT + plotH - (v / yMax) * plotH;
+          ticks += '<line x1="' + PL + '" y1="' + ty + '" x2="' + (W - PR) + '" y2="' + ty + '" stroke="#d9e1ef" stroke-width="1"/>' +
+            '<text x="' + (PL - 6) + '" y="' + (ty + 4) + '" font-size="11" fill="#5c6a7d" text-anchor="end">' + v + "</text>";
+        }
+        var slot = plotW / series.length;
+        var barW = Math.min(64, slot * 0.58);
+        var bars = "";
+        series.forEach(function (s, i) {
+          var bh = yMax === 0 ? 0 : (s.value / yMax) * plotH;
+          var x = PL + slot * i + (slot - barW) / 2;
+          var yy = PT + plotH - bh;
+          var isThis = s.full === fmtYM(today());
+          bars += '<rect x="' + x + '" y="' + yy + '" width="' + barW + '" height="' + bh + '" rx="4" fill="' + (isThis ? "#ce1126" : "#0038a8") + '"/>' +
+            '<text x="' + (x + barW / 2) + '" y="' + (yy - 6) + '" font-size="14" font-weight="700" fill="#1d2735" text-anchor="middle">' + s.value + "</text>" +
+            '<text x="' + (x + barW / 2) + '" y="' + (H - 8) + '" font-size="12" fill="#5c6a7d" text-anchor="middle">' + s.label + "</text>";
+        });
+        return '<svg class="chart-svg" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="月別の入国人数の棒グラフ">' + ticks + bars + "</svg>";
+      }
+      function donutSVG(parts, total, centerText) {
+        /* 円グラフ（ドーナツ）：割合は合計を分母にし、全ての内訳を凡例に出す */
+        var r = 62, c = 2 * Math.PI * r, cx = 95, cy = 95;
+        var acc = 0; var segs = "";
+        parts.forEach(function (p, i) {
+          if (total === 0 || p.value === 0) return;
+          var frac = p.value / total;
+          var len = frac * c;
+          segs += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + p.color + '" stroke-width="30" ' +
+            'stroke-dasharray="' + Math.max(0, len - 1.5) + " " + (c - len + 1.5) + '" stroke-dashoffset="' + (-acc) + '" transform="rotate(-90 ' + cx + " " + cy + ')"/>';
+          acc += len;
+        });
+        if (total === 0) {
+          segs = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#d9e1ef" stroke-width="30"/>';
+        }
+        return '<svg viewBox="0 0 190 190" role="img" aria-label="円グラフ">' + segs +
+          '<text x="' + cx + '" y="' + (cy - 2) + '" font-size="26" font-weight="900" fill="#1d2735" text-anchor="middle">' + total + "</text>" +
+          '<text x="' + cx + '" y="' + (cy + 18) + '" font-size="11" fill="#5c6a7d" text-anchor="middle">' + centerText + "</text></svg>";
+      }
+      function legendHtml(parts, total, unit) {
+        return '<div class="legend-list">' + parts.map(function (p) {
+          var pct = total ? (p.value / total * 100).toFixed(1) : "0.0";
+          return '<div class="legend-row"><span class="sw" style="background:' + p.color + '"></span>' +
+            '<span class="lg-name">' + esc(p.name) + '</span><span class="lg-val">' + p.value + unit + '</span>' +
+            '<span class="lg-pct">' + pct + "%</span></div>";
+        }).join("") + "</div>";
+      }
+      function analyticsData() {
+        var t = today();
+        var thisM = countEntries(t.getFullYear(), t.getMonth());
+        var prevD = addMonths(monthStart(t.getFullYear(), t.getMonth()), -1);
+        var prevM = countEntries(prevD.getFullYear(), prevD.getMonth());
+        var diff = thisM - prevM;
+        var yearEntries = WORKERS.filter(function (w) { return parseDate(w.entry).getFullYear() === t.getFullYear(); }).length;
+        var working = WORKERS.filter(function (w) { return w.status === "working"; });
+        var months = lastMonths(6).map(function (mm) {
+          return { label: mm.label, full: mm.full, value: countEntries(mm.y, mm.m), returns: countReturns(mm.y, mm.m) };
+        });
+        var byCompany = COMPANIES.map(function (c, i) {
+          return { name: c.name, color: CHART_COLORS[i % CHART_COLORS.length],
+            value: working.filter(function (w) { return w.companyId === c.id; }).length, company: c };
+        });
+        var visaNames = [];
+        working.forEach(function (w) { if (visaNames.indexOf(w.visa) === -1) visaNames.push(w.visa); });
+        var byVisa = visaNames.map(function (v, i) {
+          return { name: v, color: CHART_COLORS[i % CHART_COLORS.length],
+            value: working.filter(function (w) { return w.visa === v; }).length };
+        });
+        return { thisM: thisM, prevM: prevM, diff: diff, yearEntries: yearEntries,
+          workingCount: working.length, months: months, byCompany: byCompany, byVisa: byVisa };
+      }
+      function momHtml(d) {
+        var diff = d.diff;
+        var sign = diff > 0 ? "+" + diff : String(diff);
+        var pct = d.prevM > 0 ? "（" + (diff > 0 ? "+" : "") + (diff / d.prevM * 100).toFixed(1) + "%）" : "（先月は0名）";
+        var cls = diff > 0 ? "mom-up" : diff < 0 ? "mom-down" : "mom-flat";
+        var word = diff > 0 ? "増" : diff < 0 ? "減" : "変わらず";
+        return '<div class="stat-card gold"><div class="stat-num"><span class="' + cls + '" style="font-size:26px;">' + sign + '<small>名</small></span></div>' +
+          '<div class="stat-label">先月との差<br />' + word + " " + pct + "</div></div>";
+      }
+      function analyticsHtml() {
+        var d = analyticsData();
+        var t = today();
+        var html = '<div class="kpi-grid">' +
+          '<div class="stat-card"><div class="stat-num">' + d.thisM + '<small>名</small></div><div class="stat-label">今月（' + (t.getMonth() + 1) + '月）の入国</div></div>' +
+          '<div class="stat-card red"><div class="stat-num">' + d.prevM + '<small>名</small></div><div class="stat-label">先月の入国</div></div>' +
+          momHtml(d) +
+          '<div class="stat-card"><div class="stat-num">' + d.yearEntries + '<small>名</small></div><div class="stat-label">' + t.getFullYear() + '年の入国 累計</div></div>' +
+          "</div>" +
+          '<p class="result-count">在留中（就労中）は現在 ' + d.workingCount + '名です。前月比は入国人数の比較です。</p>';
+
+        html += '<div class="chart-card"><h3>月別の入国人数（直近6か月）</h3>' +
+          '<p class="chart-sub">赤い棒が今月です。数字は各月に入国した人数です。</p>' +
+          barChartSVG(d.months) + "</div>";
+
+        html += '<div class="chart-card"><h3>企業別の在籍人数（就労中）</h3>' +
+          '<p class="chart-sub">在留中の労働者を、受入企業ごとに分けた割合です。</p>' +
+          '<div class="donut-wrap">' + donutSVG(d.byCompany, d.workingCount, "名が在籍") + "</div>" +
+          legendHtml(d.byCompany, d.workingCount, "名") + "</div>";
+
+        html += '<div class="chart-card"><h3>在留資格別の人数（就労中）</h3>' +
+          '<p class="chart-sub">在留中の労働者を、在留資格ごとに分けた割合です。</p>' +
+          '<div class="donut-wrap">' + donutSVG(d.byVisa, d.workingCount, "名が在籍") + "</div>" +
+          legendHtml(d.byVisa, d.workingCount, "名") + "</div>";
+
+        html += '<div class="chart-card"><h3>月別の集計表（直近6か月）</h3>' +
+          '<table class="data-table"><thead><tr><th>月</th><th class="num">入国</th><th class="num">帰国</th><th class="num">増減</th></tr></thead><tbody>' +
+          d.months.slice().reverse().map(function (mm) {
+            var net = mm.value - mm.returns;
+            return "<tr><td>" + esc(mm.full) + '</td><td class="num">' + mm.value + '名</td><td class="num">' + mm.returns + '名</td><td class="num">' + (net > 0 ? "+" + net : net) + "名</td></tr>";
+          }).join("") + "</tbody></table></div>";
+
+        html += '<div class="chart-card"><h3>企業別の集計</h3>' +
+          '<p class="chart-sub">管理費の見込みは、在籍人数 × 月額 ' + yen(MANAGEMENT_FEE) + '（サンプル単価）で計算しています。状態（就労中／帰国済み）と連動します。</p>' +
+          '<table class="data-table"><thead><tr><th>企業</th><th class="num">在籍</th><th class="num">管理費／月</th></tr></thead><tbody>' +
+          d.byCompany.map(function (p) {
+            return "<tr><td>" + esc(p.name) + '</td><td class="num">' + p.value + '名</td><td class="num">' + yen(p.value * MANAGEMENT_FEE) + "</td></tr>";
+          }).join("") +
+          '<tr class="total"><td>合計</td><td class="num">' + d.workingCount + '名</td><td class="num">' + yen(d.workingCount * MANAGEMENT_FEE) + "</td></tr>" +
+          "</tbody></table></div>";
+        return html;
+      }
+      function renderAnalytics() {
+        document.getElementById("analytics-content").innerHTML = analyticsHtml();
+      }
+      document.getElementById("analytics-print-btn").addEventListener("click", function () {
+        renderReport("analytics");
+        showView("report");
+      });
+      document.getElementById("analytics-csv-btn").addEventListener("click", function () {
+        var d = analyticsData();
+        var lines = ["月,入国（名）,帰国（名）,増減（名）"];
+        d.months.forEach(function (mm) {
+          lines.push(mm.full + "," + mm.value + "," + mm.returns + "," + (mm.value - mm.returns));
+        });
+        downloadFile("月別集計.csv", "﻿" + lines.join("\r\n"), "text/csv;charset=utf-8");
+        showToast("月別集計をCSVで書き出しました");
+      });
+
+      /* ================= 印刷用レポート ================= */
+      function renderReport(kind) {
+        reportFrom = kind;
+        var now = new Date();
+        var head = '<div class="report-paper"><h3>' + (kind === "calendar" ? "カレンダー集計レポート" : "分析・集計レポート") + "</h3>" +
+          '<div class="rep-meta">作成日：' + now.getFullYear() + "年" + (now.getMonth() + 1) + "月" + now.getDate() + "日（サンプルデータによる試作品）</div>";
+        var body = "";
+        if (kind === "calendar") {
+          var y = calCursor.getFullYear(), m = calCursor.getMonth();
+          var entries = eventsInMonth(y, m, "entry");
+          var returns = eventsInMonth(y, m, "return");
+          var expiries = eventsInMonth(y, m, "expiry");
+          body = '<p style="font-size:16px; font-weight:900; color:var(--blue-dark);">' + y + "年" + (m + 1) + "月のまとめ</p>" +
+            '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);">' +
+            '<div class="stat-card"><div class="stat-num">' + entries.length + '<small>名</small></div><div class="stat-label">入国</div></div>' +
+            '<div class="stat-card"><div class="stat-num">' + returns.length + '<small>名</small></div><div class="stat-label">帰国</div></div>' +
+            '<div class="stat-card"><div class="stat-num">' + expiries.length + '<small>件</small></div><div class="stat-label">在留期限</div></div></div>' +
+            '<table class="data-table"><thead><tr><th>日付</th><th>氏名</th><th>種類</th><th>受入企業</th></tr></thead><tbody>' +
+            (eventsInMonth(y, m, null).length ? eventsInMonth(y, m, null).map(function (ev) {
+              if (ev.type === "visit") {
+                return "<tr><td>" + fmtDate(ev.date) + "</td><td>" + esc(ev.visit.destination) + "</td><td>訪問・出張</td><td>" + esc(ev.visit.purpose || "―") + "</td></tr>";
+              }
+              var c = companyById(ev.worker.companyId);
+              var kindJp = ev.type === "entry" ? "入国" : ev.type === "expiry" ? "在留期限" : "帰国";
+              return "<tr><td>" + fmtDate(ev.date) + "</td><td>" + esc(ev.worker.name) + "</td><td>" + kindJp + "</td><td>" + esc(c ? c.name : "―") + "</td></tr>";
+            }).join("") : '<tr><td colspan="4">この月の予定はありません。</td></tr>') +
+            "</tbody></table>";
+        } else {
+          body = analyticsHtml();
+        }
+        document.getElementById("report-content").innerHTML = head + body + "</div>";
+      }
+      document.getElementById("report-back").addEventListener("click", function () { showView(reportFrom); });
+
+      /* ================= 訪問・出張 ================= */
+      var DOW = ["日", "月", "火", "水", "木", "金", "土"];
+      function visitCardHtml(v) {
+        var d = parseDate(v.date);
+        var dateLabel = fmtDate(v.date) + "（" + DOW[d.getDay()] + "）";
+        return '<div class="event-item"><div class="ev-head"><span class="ev-name">' + esc(v.destination) + '</span><span class="badge goldb">訪問・出張</span></div>' +
+          '<div class="ev-meta">' + dateLabel + (v.purpose ? "<br />目的：" + esc(v.purpose) : "") +
+          (v.address ? "<br />住所：" + esc(v.address) : "") + "</div>" +
+          (v.ticket ? '<div class="ticket-memo"><span class="tk">チケット・予約メモ</span>' + esc(v.ticket) + "</div>" : "") +
+          "<div>" + mapsBtnHtml(v) + visitGcalBtnHtml(v) + "</div></div>";
+      }
+      function renderVisits() {
+        var t = today();
+        var sorted = VISITS.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+        var upcoming = sorted.filter(function (v) { return parseDate(v.date) >= t; });
+        var history = sorted.filter(function (v) { return parseDate(v.date) < t; }).reverse();
+        document.getElementById("visit-upcoming").innerHTML = upcoming.length
+          ? upcoming.map(visitCardHtml).join("")
+          : '<p class="notice-none">これからの訪問予定はありません。</p>';
+        document.getElementById("visit-history").innerHTML = history.length
+          ? history.map(visitCardHtml).join("")
+          : '<p class="notice-none">訪問の履歴はまだありません。</p>';
+      }
+      document.getElementById("visit-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var err = document.getElementById("visit-error");
+        var date = document.getElementById("v-date").value;
+        var dest = document.getElementById("v-dest").value.trim();
+        if (!date || !dest) {
+          err.textContent = "日付と行き先は必ず入力してください。";
+          err.style.display = "block";
+          window.scrollTo(0, 0);
+          return;
+        }
+        err.style.display = "none";
+        VISITS.push({
+          id: "v" + Date.now(),
+          date: date,
+          destination: dest,
+          address: document.getElementById("v-address").value.trim(),
+          purpose: document.getElementById("v-purpose").value.trim(),
+          ticket: document.getElementById("v-ticket").value.trim()
+        });
+        this.reset();
+        renderVisits();
+        renderCalendar();
+        showToast("訪問予定を追加しました（カレンダーにも表示されます）");
+        window.scrollTo(0, 0);
+      });
+
+      /* ================= CSV入出力 ================= */
+      var CSV_HEADERS = ["氏名", "フリガナ", "生年月日", "国籍", "受入企業", "入国日", "在留資格", "在留期限", "状態", "帰国日", "メモ"];
+      function csvCell(v) {
+        v = v == null ? "" : String(v);
+        return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }
+      function exportWorkersCSV() {
+        var lines = [CSV_HEADERS.join(",")];
+        WORKERS.forEach(function (w) {
+          var c = companyById(w.companyId);
+          lines.push([w.name, w.kana || "", w.birth || "", w.nationality || "", c ? c.name : "",
+            w.entry || "", w.visa || "", w.visaExpiry || "",
+            w.status === "returned" ? "帰国済み" : "就労中", w.returnDate || "", w.memo || ""].map(csvCell).join(","));
+        });
+        downloadFile("労働者一覧.csv", "﻿" + lines.join("\r\n"), "text/csv;charset=utf-8");
+        showToast(WORKERS.length + "名分をCSVで書き出しました");
+      }
+      function parseCSV(text) {
+        var rows = [], row = [], cur = "", inQ = false;
+        text = text.replace(/^﻿/, "");
+        for (var i = 0; i < text.length; i++) {
+          var ch = text[i];
+          if (inQ) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false;
+            } else cur += ch;
+          } else if (ch === '"') inQ = true;
+          else if (ch === ",") { row.push(cur); cur = ""; }
+          else if (ch === "\n" || ch === "\r") {
+            if (ch === "\r" && text[i + 1] === "\n") i++;
+            row.push(cur); cur = "";
+            if (row.length > 1 || row[0] !== "") rows.push(row);
+            row = [];
+          } else cur += ch;
+        }
+        row.push(cur);
+        if (row.length > 1 || row[0] !== "") rows.push(row);
+        return rows;
+      }
+      function normDate(v) {
+        v = (v || "").trim().replace(/\//g, "-").replace(/年/, "-").replace(/月/, "-").replace(/日/, "");
+        var p = v.split("-");
+        if (p.length !== 3) return "";
+        var y = Number(p[0]), m = Number(p[1]), d = Number(p[2]);
+        if (!y || !m || !d) return "";
+        return y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+      }
+      function importWorkersCSV(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var rows = parseCSV(String(reader.result || ""));
+          if (rows.length < 2) { showToast("CSVにデータ行がありませんでした"); return; }
+          var head = rows[0].map(function (h) { return h.trim(); });
+          function idx(name) { return head.indexOf(name); }
+          var iName = idx("氏名"), iKana = idx("フリガナ"), iBirth = idx("生年月日"), iNat = idx("国籍"),
+              iComp = idx("受入企業"), iEntry = idx("入国日"), iVisa = idx("在留資格"), iExp = idx("在留期限"),
+              iStatus = idx("状態"), iRet = idx("帰国日"), iMemo = idx("メモ");
+          if (iName === -1 || iEntry === -1) { showToast("氏名・入国日の列が見つかりませんでした"); return; }
+          var added = 0, skipped = 0;
+          for (var r = 1; r < rows.length; r++) {
+            var cols = rows[r];
+            var name = (cols[iName] || "").trim();
+            var entry = normDate(cols[iEntry]);
+            if (!name || !entry) { skipped++; continue; }
+            var compName = iComp >= 0 ? (cols[iComp] || "").trim() : "";
+            var comp = null;
+            COMPANIES.forEach(function (c) { if (c.name === compName) comp = c; });
+            if (!comp) {
+              comp = { id: "c" + Date.now() + "_" + r, name: compName || "未設定の企業", location: "未設定", cycleStart: 1 };
+              COMPANIES.push(comp);
+            }
+            var statusText = iStatus >= 0 ? (cols[iStatus] || "").trim() : "";
+            var isRet = statusText.indexOf("帰国") !== -1 || statusText === "returned";
+            WORKERS.push({
+              id: "w" + Date.now() + "_" + r,
+              name: name,
+              kana: iKana >= 0 ? (cols[iKana] || "").trim() : "",
+              birth: iBirth >= 0 ? normDate(cols[iBirth]) : "",
+              nationality: iNat >= 0 ? (cols[iNat] || "").trim() || "フィリピン" : "フィリピン",
+              companyId: comp.id,
+              entry: entry,
+              visa: iVisa >= 0 ? (cols[iVisa] || "").trim() || "特定技能1号" : "特定技能1号",
+              visaExpiry: iExp >= 0 ? normDate(cols[iExp]) : "",
+              status: isRet ? "returned" : "working",
+              returnDate: isRet && iRet >= 0 ? normDate(cols[iRet]) : "",
+              memo: iMemo >= 0 ? (cols[iMemo] || "").trim() : "",
+              interviews: []
+            });
+            added++;
+          }
+          fillCompanySelect(document.getElementById("filter-company"), true);
+          fillCompanySelect(document.getElementById("f-company"), false);
+          fillCompanySelect(document.getElementById("invoice-company"), false);
+          fillPeriodSelect(COMPANIES[0]);
+          renderHome(); renderWorkers(); renderCompanies(); renderCalendar(); renderAnalytics(); renderInvoice();
+          showToast(added + "名を取り込みました" + (skipped ? "（" + skipped + "行は読み飛ばし）" : ""));
+        };
+        reader.onerror = function () { showToast("ファイルの読み込みに失敗しました"); };
+        reader.readAsText(file, "UTF-8");
+      }
+      document.getElementById("csv-export-btn").addEventListener("click", exportWorkersCSV);
+      document.getElementById("csv-import-btn").addEventListener("click", function () {
+        document.getElementById("csv-file").click();
+      });
+      document.getElementById("csv-file").addEventListener("change", function () {
+        if (this.files && this.files[0]) importWorkersCSV(this.files[0]);
+        this.value = "";
+      });
+
+      /* ================= 初期化 ================= */
+      /* プルダウンはすべてページ内プルダウンで作る（標準セレクトは使わない） */
+      createCustomSelect(document.getElementById("filter-company"));
+      createCustomSelect(document.getElementById("filter-status"));
+      createCustomSelect(document.getElementById("invoice-company"));
+      createCustomSelect(document.getElementById("invoice-period"));
+      createCustomSelect(document.getElementById("f-company"));
+      createCustomSelect(document.getElementById("f-visa"));
+      createCustomSelect(document.getElementById("f-status"));
+      document.getElementById("filter-status")._setOptions([
+        { value: "", label: "すべて" },
+        { value: "working", label: "就労中" },
+        { value: "returned", label: "帰国済み" }
+      ]);
+      document.getElementById("f-visa")._setOptions([
+        { value: "特定技能1号", label: "特定技能1号" },
+        { value: "特定技能2号", label: "特定技能2号" },
+        { value: "技能実習1号", label: "技能実習1号" },
+        { value: "技能実習2号", label: "技能実習2号" },
+        { value: "技能実習3号", label: "技能実習3号" },
+        { value: "技術・人文知識・国際業務", label: "技術・人文知識・国際業務" },
+        { value: "その他", label: "その他" }
+      ]);
+      document.getElementById("f-status")._setOptions([
+        { value: "working", label: "就労中" },
+        { value: "returned", label: "帰国済み" }
+      ]);
+      /* 下部ナビは固定表示のため、本文の最下部がナビの裏に隠れて
+         スクロールしても見えないことがある。ナビの実際の高さを測り、
+         その高さ＋余白を本文の下余白にして、最下部まで見えるようにする。
+         端末の文字サイズや画面回転でナビの高さが変わっても追従する。 */
+      function fitBottomSpace() {
+        var bar = document.querySelector(".tabbar");
+        if (!bar) return;
+        var h = bar.offsetHeight;
+        if (!h) return;
+        document.body.style.paddingBottom = (h + 40) + "px";
+        var toast = document.getElementById("toast");
+        if (toast) toast.style.bottom = (h + 14) + "px";
+      }
+      fitBottomSpace();
+      window.addEventListener("resize", fitBottomSpace);
+      window.addEventListener("orientationchange", fitBottomSpace);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBottomSpace);
+
+      fillCompanySelect(document.getElementById("filter-company"), true);
+      fillCompanySelect(document.getElementById("f-company"), false);
+      fillCompanySelect(document.getElementById("invoice-company"), false);
+      fillPeriodSelect(COMPANIES[0]);
+      renderHome();
+      renderWorkers();
+      renderCompanies();
+      renderCalendar();
+      renderAnalytics();
+      renderVisits();
+      renderInvoice();
+    </script>
+  </body>
+</html>
